@@ -6,7 +6,7 @@ const SEED_PRODUCTS = [
   {
     sku: 'ONION-GRADE-A',
     name: 'Nashik Red Onion (Grade A)',
-    aliases: ['pyaaz', 'kanda', 'onion', 'red onion', 'nashik onion'],
+    aliases: ['pyaaz', 'kanda', 'onion', 'red onion', 'nashik onion', 'कांदा', 'प्याज', 'नाशिक कांदा'],
     category: 'Vegetables',
     unit: 'kg',
     price: 24,
@@ -16,7 +16,7 @@ const SEED_PRODUCTS = [
   {
     sku: 'WHEAT-LOKWAN',
     name: 'Lokwan Wheat (Grade A)',
-    aliases: ['gehu', 'wheat', 'lokwan', 'lokwan wheat'],
+    aliases: ['gehu', 'wheat', 'lokwan', 'lokwan wheat', 'गहू', 'गेहूं', 'लोकवन गहू'],
     category: 'Grains',
     unit: 'kg',
     price: 32,
@@ -26,7 +26,7 @@ const SEED_PRODUCTS = [
   {
     sku: 'TOMATO-HYBRID',
     name: 'Hybrid Tomato (Crate)',
-    aliases: ['tamatar', 'tomato', 'hybrid tomato'],
+    aliases: ['tamatar', 'tomato', 'hybrid tomato', 'टोमॅटो', 'टमाटर', 'हायब्रीड टोमॅटो', 'हाइब्रिड टमाटर'],
     category: 'Vegetables',
     unit: 'kg',
     price: 18,
@@ -36,7 +36,7 @@ const SEED_PRODUCTS = [
   {
     sku: 'ALPHONSO-A',
     name: 'Ratnagiri Alphonso (Grade A)',
-    aliases: ['aam', 'hapus', 'mango', 'alphonso', 'hapus aam'],
+    aliases: ['aam', 'hapus', 'mango', 'alphonso', 'hapus aam', 'आंबा', 'हापूस', 'आम', 'अल्फान्सो'],
     category: 'Fruits',
     unit: 'kg',
     price: 120,
@@ -47,7 +47,7 @@ const SEED_PRODUCTS = [
   {
     sku: 'KESAR-A',
     name: 'Junagadh Kesar Mango (Grade A)',
-    aliases: ['kesar', 'kesar mango', 'kesar aam'],
+    aliases: ['kesar', 'kesar mango', 'kesar aam', 'केसर', 'केसर आंबा', 'केसर आम'],
     category: 'Fruits',
     unit: 'kg',
     price: 95,
@@ -57,7 +57,7 @@ const SEED_PRODUCTS = [
   {
     sku: 'SOYBEAN-FAQ',
     name: 'Soybean (FAQ Grade)',
-    aliases: ['soya', 'soybean', 'soyabean'],
+    aliases: ['soya', 'soybean', 'soyabean', 'सोयाबीन', 'सोया'],
     category: 'Oilseeds',
     unit: 'kg',
     price: 46,
