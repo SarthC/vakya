@@ -109,3 +109,87 @@ export function simulatePaymentVerification(
 ): { verified: true; utrNumber: string } {
   return { verified: true, utrNumber: generateUTR() };
 }
+
+export async function sendReceiptEmail(params: {
+  to: string;
+  bill: any;
+  pdfBuffer: Buffer;
+}): Promise<{ sent: boolean; error?: string }> {
+  const { to, bill, pdfBuffer } = params;
+  if (!gmailClient) {
+    return { sent: false, error: 'Gmail API is not configured on the server.' };
+  }
+  if (!to || !to.includes('@')) {
+    return { sent: false, error: 'Valid buyer email address is required.' };
+  }
+
+  try {
+    const storeName = process.env.STORE_NAME || 'Vakya MandiLens FPO';
+    const boundary = `vakya_boundary_${Date.now().toString(36)}`;
+    const subject = `Payment Receipt - ${bill.billNumber} (${storeName})`;
+    const statusText =
+      bill.status === 'PAID'
+        ? `PAID${bill.utrNumber ? ` (UTR: ${bill.utrNumber})` : ''}`
+        : bill.status === 'KHATA_LOGGED'
+          ? 'LOGGED TO KHATA (CREDIT)'
+          : 'PENDING PAYMENT';
+
+    const textBody = [
+      `Namaste ${bill.customerName || 'Buyer'},`,
+      '',
+      `Thank you for your order with ${storeName}.`,
+      `Bill Number: ${bill.billNumber}`,
+      `Payment Status: ${statusText}`,
+      `Payment Mode: ${bill.paymentMode}`,
+      `Grand Total: Rs. ${Number(bill.grandTotal || 0).toFixed(2)}`,
+      '',
+      'Please find your PDF receipt attached.',
+      '',
+      `Regards,`,
+      storeName,
+    ].join('\r\n');
+
+    const pdfBase64 = pdfBuffer.toString('base64').replace(/(.{76})/g, '$1\r\n');
+    const filename = `Vakya_Receipt_${bill.billNumber}.pdf`;
+
+    const rawMime = [
+      `To: ${to}`,
+      `Subject: ${subject}`,
+      'MIME-Version: 1.0',
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      '',
+      `--${boundary}`,
+      'Content-Type: text/plain; charset="UTF-8"',
+      'Content-Transfer-Encoding: 7bit',
+      '',
+      textBody,
+      '',
+      `--${boundary}`,
+      `Content-Type: application/pdf; name="${filename}"`,
+      'Content-Transfer-Encoding: base64',
+      `Content-Disposition: attachment; filename="${filename}"`,
+      '',
+      pdfBase64,
+      '',
+      `--${boundary}--`,
+    ].join('\r\n');
+
+    const encodedMessage = Buffer.from(rawMime)
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+    await gmailClient.users.messages.send({
+      userId: 'me',
+      requestBody: { raw: encodedMessage },
+    });
+
+    console.log(`📧 PDF receipt sent to ${to} for bill ${bill.billNumber}`);
+    return { sent: true };
+  } catch (err: any) {
+    const msg = err?.message || 'Failed to send Gmail receipt';
+    console.warn(`⚠️ Gmail receipt send failed for ${bill.billNumber}:`, msg);
+    return { sent: false, error: msg };
+  }
+}

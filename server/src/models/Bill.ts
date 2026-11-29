@@ -17,6 +17,8 @@ export interface IBill extends Document {
   billNumber: string;
   customerName: string;
   customerPhone?: string;
+  customerEmail?: string;
+  emailReceiptSent?: boolean;
   items: IBillItem[];
   billSubtotal: number;
   previousKhata: number;
@@ -53,6 +55,8 @@ const BillSchema = new Schema<IBill>(
     billNumber: { type: String, required: true, unique: true, index: true },
     customerName: { type: String, required: true },
     customerPhone: { type: String },
+    customerEmail: { type: String },
+    emailReceiptSent: { type: Boolean, default: false },
     items: { type: [BillItemSchema], required: true },
     billSubtotal: { type: Number, required: true },
     previousKhata: { type: Number, default: 0 },

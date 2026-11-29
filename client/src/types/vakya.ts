@@ -15,6 +15,7 @@ export interface Customer {
   _id?: string;
   name: string;
   phone: string;
+  email?: string;
   khataBalance: number;
   updatedAt: string;
 }
@@ -37,6 +38,9 @@ export interface Bill {
   billNumber: string;
   customerName: string;
   customerPhone?: string;
+  customerEmail?: string;
+  emailReceiptSent?: boolean;
+  emailReceiptError?: string;
   items: BillItem[];
   billSubtotal: number;
   previousKhata: number;

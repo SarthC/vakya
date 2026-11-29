@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { X, Check, ExternalLink, Mail } from 'lucide-react';
+import { X, Check, ExternalLink, Mail, FileText, Send } from 'lucide-react';
 import { usePaymentPoll } from '../hooks/usePaymentPoll';
 import type { Bill } from '../types/vakya';
 
@@ -16,6 +16,9 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
   const [utr, setUtr] = useState('');
+  const [receiptEmail, setReceiptEmail] = useState('');
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailStatusMsg, setEmailStatusMsg] = useState('');
 
   const { status, utrNumber } = usePaymentPoll(isOpen && bill?._id ? bill._id : null);
 
@@ -23,8 +26,11 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
     if (!isOpen) {
       setVerified(false);
       setUtr('');
+      setEmailStatusMsg('');
+    } else if (bill?.customerEmail) {
+      setReceiptEmail(bill.customerEmail);
     }
-  }, [isOpen]);
+  }, [isOpen, bill?.customerEmail]);
 
   useEffect(() => {
     if (status === 'PAID' && utrNumber) {
@@ -74,6 +80,28 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
         onStatusUpdated?.();
       }
     } catch {}
+  };
+
+  const handleSendPdfEmail = async () => {
+    if (!receiptEmail.trim() || !bill._id) return;
+    setSendingEmail(true);
+    setEmailStatusMsg('');
+    try {
+      const res = await fetch(`/api/bills/${bill._id}/send-receipt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: receiptEmail.trim() }),
+      });
+      const data = await res.json();
+      if (data.sent) {
+        setEmailStatusMsg(`PDF receipt sent to ${receiptEmail.trim()}`);
+      } else {
+        setEmailStatusMsg(data.error || 'Could not send email.');
+      }
+    } catch {
+      setEmailStatusMsg('Failed to send PDF receipt.');
+    }
+    setSendingEmail(false);
   };
 
   return (
@@ -152,6 +180,45 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
 
               {/* Receipt Actions */}
               <div className="space-y-3">
+                {bill.customerEmail && (
+                  <p className="text-[12px] text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] rounded-[3px] px-3 py-2">
+                    Auto-sending PDF receipt to <strong>{bill.customerEmail}</strong>
+                  </p>
+                )}
+
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    value={receiptEmail}
+                    onChange={e => setReceiptEmail(e.target.value)}
+                    placeholder="Buyer Gmail for PDF receipt..."
+                    className="flex-1 h-[38px] bg-white border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] focus:border-[#0A0A0A] focus:outline-none"
+                  />
+                  <button
+                    onClick={handleSendPdfEmail}
+                    disabled={sendingEmail || !receiptEmail.trim()}
+                    className="bg-[#0052FF] hover:bg-[#0041CC] disabled:opacity-50 text-white font-semibold text-[12px] px-3.5 h-[38px] rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Send size={13} />
+                    {sendingEmail ? 'Sending...' : 'Email PDF'}
+                  </button>
+                </div>
+
+                {emailStatusMsg && (
+                  <p className="text-[12px] text-[#374151]">{emailStatusMsg}</p>
+                )}
+
+                {bill._id && (
+                  <a
+                    href={`/api/bills/${bill._id}/receipt.pdf`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] text-[#0A0A0A] font-semibold text-[13px] px-4 py-2.5 rounded-[3px] inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <FileText size={14} /> Download PDF Receipt
+                  </a>
+                )}
+
                 {bill.whatsappLink && (
                   <a
                     href={bill.whatsappLink}

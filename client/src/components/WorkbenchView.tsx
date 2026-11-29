@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { Mic, MicOff, Play, Volume2, ArrowRightLeft, ShoppingCart, Send, Plus, Trash2, UserCheck, Radio, Languages, RefreshCw } from 'lucide-react';
+import { Mic, MicOff, Play, Volume2, ArrowRightLeft, ShoppingCart, Send, Plus, Trash2, UserCheck, Radio, Languages, RefreshCw, UserPlus, FileText } from 'lucide-react';
 import PageHeader from './PageHeader';
 import KpiStrip from './KpiStrip';
 import PaymentModal from './PaymentModal';
@@ -78,6 +78,14 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
   const [previousKhata, setPreviousKhata] = useState(0);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [showManualBuyer, setShowManualBuyer] = useState(false);
+  const [manualBuyerName, setManualBuyerName] = useState('');
+  const [manualBuyerPhone, setManualBuyerPhone] = useState('');
+  const [manualBuyerEmail, setManualBuyerEmail] = useState('');
+  const [savingBuyer, setSavingBuyer] = useState(false);
+  const [buyerFormError, setBuyerFormError] = useState('');
+  const [lastReceiptBill, setLastReceiptBill] = useState<Bill | null>(null);
   const [currentBill, setCurrentBill] = useState<Bill | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [awaitingPaymentMode, setAwaitingPaymentMode] = useState(false);
@@ -123,8 +131,8 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
   const cartRef = useRef<BillItem[]>([]);
   cartRef.current = cart;
 
-  const customerRef = useRef({ customerName: '', customerPhone: '', previousKhata: 0 });
-  customerRef.current = { customerName, customerPhone, previousKhata };
+  const customerRef = useRef({ customerName: '', customerPhone: '', customerEmail: '', previousKhata: 0 });
+  customerRef.current = { customerName, customerPhone, customerEmail, previousKhata };
 
   const handleCheckoutRef = useRef<(mode: 'UPI' | 'CASH' | 'KHATA') => Promise<void>>(async () => {});
 
@@ -160,6 +168,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           body: JSON.stringify({
             customerName: customerRef.current.customerName || 'Walk-in',
             customerPhone: customerRef.current.customerPhone || undefined,
+            customerEmail: customerRef.current.customerEmail || undefined,
             items: validItems,
             billSubtotal,
             previousKhata: prevKhata,
@@ -186,17 +195,22 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           speak(upiMsg);
         } else {
           const lang = languageRef.current;
+          const emailNote = bill.emailReceiptSent && bill.customerEmail
+            ? ` PDF receipt sent to ${bill.customerEmail}.`
+            : '';
           const msg =
             lang === 'en'
-              ? `Order ${bill.billNumber} marked as ${paymentMode === 'CASH' ? 'PAID' : 'Credit'}. Total ${grandTotal} rupees.`
+              ? `Order ${bill.billNumber} marked as ${paymentMode === 'CASH' ? 'PAID' : 'Credit'}. Total ${grandTotal} rupees.${emailNote}`
               : lang === 'mr'
-                ? `ऑर्डर ${bill.billNumber} ${paymentMode === 'CASH' ? 'PAID' : 'उधार'} म्हणून नोंदवली आहे. एकूण ${grandTotal} रुपये.`
-                : `Bill ${bill.billNumber} ${paymentMode === 'CASH' ? 'PAID mark' : 'Khata mein add'} ho gaya hai. Total ${grandTotal} rupaye.`;
+                ? `ऑर्डर ${bill.billNumber} ${paymentMode === 'CASH' ? 'PAID' : 'उधार'} म्हणून नोंदवली आहे. एकूण ${grandTotal} रुपये.${emailNote}`
+                : `Bill ${bill.billNumber} ${paymentMode === 'CASH' ? 'PAID mark' : 'Khata mein add'} ho gaya hai. Total ${grandTotal} rupaye.${emailNote}`;
           setTtsReply(msg);
           speak(msg);
+          setLastReceiptBill(bill);
           setCart([]);
           setCustomerName('');
           setCustomerPhone('');
+          setCustomerEmail('');
           setPreviousKhata(0);
           setBillStage('IDLE');
           onRefresh();
@@ -272,12 +286,17 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
         if (data.customerName) {
           setCustomerName(data.customerName);
+          setManualBuyerName(data.customerName);
         }
-        if (data.customerPhone) setCustomerPhone(data.customerPhone);
+        if (data.customerPhone) {
+          setCustomerPhone(data.customerPhone);
+          setManualBuyerPhone(data.customerPhone);
+        }
         if (typeof data.previousKhata === 'number') setPreviousKhata(data.previousKhata);
 
         if (data.customerStepNext === 'PHONE') {
           setBillStage('AWAITING_CUSTOMER_PHONE');
+          setShowManualBuyer(true);
         } else if (data.customerStepNext === 'DONE') {
           setBillStage('ADDING_PRODUCTS');
         } else if (data.customerName && (billStageRef.current === 'AWAITING_CUSTOMER_NAME' || billStageRef.current === 'IDLE')) {
@@ -288,6 +307,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           setCart([]);
           setCustomerName('');
           setCustomerPhone('');
+          setCustomerEmail('');
           setPreviousKhata(0);
           setBillStage('AWAITING_CUSTOMER_NAME');
         } else if (data.intent === 'REMOVE_ITEM') {
@@ -447,6 +467,53 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
   const handleSwapSubstitute = (substituteSku: string) => {
     executeCommand(`Haan ${substituteSku} add kar do`);
+  };
+
+  const handleSaveManualBuyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBuyerFormError('');
+    const cleanName = manualBuyerName.trim();
+    const cleanPhone = manualBuyerPhone.replace(/\D/g, '').slice(-10);
+    const cleanEmail = manualBuyerEmail.trim().toLowerCase();
+
+    if (!cleanName || cleanPhone.length < 10) {
+      setBuyerFormError('Please enter buyer name and a 10-digit phone number.');
+      return;
+    }
+
+    setSavingBuyer(true);
+    try {
+      const res = await fetch('/api/customers/upsert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: cleanName,
+          phone: cleanPhone,
+          email: cleanEmail || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBuyerFormError(data.error || 'Could not save buyer details.');
+        setSavingBuyer(false);
+        return;
+      }
+
+      setCustomerName(data.name || cleanName);
+      setCustomerPhone(data.phone || cleanPhone);
+      setCustomerEmail(data.email || cleanEmail || '');
+      setPreviousKhata(data.khataBalance || 0);
+      setBillStage('ADDING_PRODUCTS');
+      setShowManualBuyer(false);
+
+      const confirmMsg = `Buyer ${data.name || cleanName} attached${data.email ? ` (${data.email})` : ''}.`;
+      setTtsReply(confirmMsg);
+      speak(confirmMsg);
+      onRefresh();
+    } catch {
+      setBuyerFormError('Network error saving buyer details.');
+    }
+    setSavingBuyer(false);
   };
 
   const billSubtotal = cart.reduce((sum, item) => sum + item.total, 0);
@@ -710,32 +777,91 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
       {/* TTS Reply Banner */}
       {ttsReply && (
-        <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 mb-6 flex items-center justify-between">
+        <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 mb-6 flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-[0.08em] text-[#DC2626] font-bold mb-1">VAKYA SAYS</p>
             <p className="text-[14px] text-[#0A0A0A]">{ttsReply}</p>
           </div>
-          <button
-            onClick={() => speak(ttsReply)}
-            className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] p-2 rounded-[3px] transition-colors"
-          >
-            <Volume2 size={16} />
-          </button>
+          <div className="flex items-center gap-2">
+            {(billStage === 'AWAITING_CUSTOMER_NAME' || billStage === 'AWAITING_CUSTOMER_PHONE') && (
+              <button
+                onClick={() => setShowManualBuyer(true)}
+                className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[12px] px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              >
+                <UserPlus size={13} /> Type Buyer Details
+              </button>
+            )}
+            <button
+              onClick={() => speak(ttsReply)}
+              className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] p-2 rounded-[3px] transition-colors"
+            >
+              <Volume2 size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Last Receipt Banner (Cash / Khata) */}
+      {lastReceiptBill && (
+        <div className="rounded-[4px] bg-[#F0FDF4] border border-[#BBF7D0] px-4 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[13px] text-[#166534]">
+            <strong>{lastReceiptBill.billNumber}</strong> ({lastReceiptBill.status})
+            {lastReceiptBill.emailReceiptSent && lastReceiptBill.customerEmail
+              ? ` • PDF receipt emailed to ${lastReceiptBill.customerEmail}`
+              : lastReceiptBill.emailReceiptError
+                ? ` • Email failed: ${lastReceiptBill.emailReceiptError}`
+                : ''}
+          </div>
+          <div className="flex items-center gap-2">
+            {lastReceiptBill._id && (
+              <a
+                href={`/api/bills/${lastReceiptBill._id}/receipt.pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white border border-[#BBF7D0] hover:bg-[#DCFCE7] text-[#166534] font-semibold text-[12px] px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <FileText size={13} /> Download PDF Receipt
+              </a>
+            )}
+            <button
+              onClick={() => setLastReceiptBill(null)}
+              className="text-[12px] text-[#6B7280] hover:text-[#0A0A0A] px-2"
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
       {/* Active Cart + Manual Quick-Fix Bar */}
       <div className="rounded-[4px] bg-white border border-[#E5E7EB] overflow-hidden">
         <div className="p-4 border-b border-[#E5E7EB] flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <ShoppingCart size={16} className="text-[#0A0A0A]" />
             <h3 className="text-[15px] font-semibold text-[#0A0A0A]">Active Cart</h3>
             {customerName && (
               <span className="inline-flex items-center gap-1.5 bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] text-[12px] font-semibold px-2.5 py-0.5 rounded-[3px]">
                 <UserCheck size={12} /> {customerName}
                 {customerPhone ? ` (${customerPhone})` : ''}
+                {customerEmail ? ` • ${customerEmail}` : ''}
               </span>
             )}
+            <button
+              onClick={() => {
+                setManualBuyerName(customerName);
+                setManualBuyerPhone(customerPhone);
+                setManualBuyerEmail(customerEmail);
+                setBuyerFormError('');
+                setShowManualBuyer(prev => !prev);
+              }}
+              className={`text-[12px] font-semibold px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1 border transition-colors ${
+                billStage === 'AWAITING_CUSTOMER_NAME' || billStage === 'AWAITING_CUSTOMER_PHONE'
+                  ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]'
+                  : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#F9FAFB]'
+              }`}
+            >
+              <UserPlus size={12} /> {customerName ? 'Edit Buyer' : 'Add Buyer Manually'}
+            </button>
           </div>
 
           {/* Manual Add Fallback */}
@@ -769,6 +895,55 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             </div>
           )}
         </div>
+
+        {/* Manual Buyer Details Form */}
+        {showManualBuyer && (
+          <form onSubmit={handleSaveManualBuyer} className="p-4 bg-[#F8FAFC] border-b border-[#E5E7EB] space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-bold">
+                MANUAL BUYER DETAILS (FOR ORDER & PDF GMAIL RECEIPT)
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowManualBuyer(false)}
+                className="text-[12px] text-[#6B7280] hover:text-[#0A0A0A]"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input
+                type="text"
+                value={manualBuyerName}
+                onChange={e => setManualBuyerName(e.target.value)}
+                placeholder="Buyer / FPO Name *"
+                className="h-[36px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3 text-[13px]"
+              />
+              <input
+                type="tel"
+                value={manualBuyerPhone}
+                onChange={e => setManualBuyerPhone(e.target.value)}
+                placeholder="10-digit Phone *"
+                className="h-[36px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3 text-[13px]"
+              />
+              <input
+                type="email"
+                value={manualBuyerEmail}
+                onChange={e => setManualBuyerEmail(e.target.value)}
+                placeholder="Buyer Gmail (for PDF receipt)"
+                className="h-[36px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3 text-[13px]"
+              />
+              <button
+                type="submit"
+                disabled={savingBuyer}
+                className="bg-[#0052FF] hover:bg-[#0041CC] disabled:opacity-50 text-white font-semibold text-[13px] h-[36px] px-4 rounded-[3px] transition-colors"
+              >
+                {savingBuyer ? 'Saving...' : 'Save & Attach Buyer'}
+              </button>
+            </div>
+            {buyerFormError && <p className="text-[12px] text-[#DC2626]">{buyerFormError}</p>}
+          </form>
+        )}
 
         {cart.length === 0 ? (
           <div className="p-10 text-center text-[14px] text-[#6B7280]">
@@ -896,6 +1071,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           setCart([]);
           setCustomerName('');
           setCustomerPhone('');
+          setCustomerEmail('');
           setPreviousKhata(0);
           setBillStage('IDLE');
           setTtsReply('Payment verify ho gaya hai. Naya bill shuru karein.');

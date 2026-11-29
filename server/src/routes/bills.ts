@@ -4,16 +4,34 @@ import Bill from '../models/Bill';
 import Product from '../models/Product';
 import Customer from '../models/Customer';
 import { isMongoConnected, readStore, writeStore } from '../config/db';
-import { checkForPaymentEmail, simulatePaymentVerification, isGmailConnected } from '../services/paymentPoller';
+import { checkForPaymentEmail, simulatePaymentVerification, isGmailConnected, sendReceiptEmail } from '../services/paymentPoller';
 import { buildWhatsAppReceiptLink } from '../services/whatsapp';
+import { generateBillPdfBuffer } from '../services/pdfReceipt';
 
 const router = Router();
 
 // POST /api/bills/checkout
 router.post('/checkout', async (req: Request, res: Response) => {
   try {
-    const { customerName, customerPhone, items, billSubtotal, previousKhata, grandTotal, paymentMode } = req.body;
+    const { customerName, customerPhone, customerEmail, items, billSubtotal, previousKhata, grandTotal, paymentMode } = req.body;
     const billNumber = `VKY-${Date.now().toString(36).toUpperCase()}`;
+
+    // Resolve saved customer email if not explicitly passed
+    let resolvedEmail: string | undefined = customerEmail ? String(customerEmail).trim().toLowerCase() : undefined;
+    if (!resolvedEmail && (customerPhone || customerName)) {
+      if (isMongoConnected()) {
+        const cust = customerPhone
+          ? await Customer.findOne({ phone: customerPhone }).lean()
+          : await Customer.findOne({ name: new RegExp(String(customerName), 'i') }).lean();
+        if (cust?.email) resolvedEmail = cust.email;
+      } else {
+        const cust = readStore().customers.find((c: any) =>
+          (customerPhone && c.phone === customerPhone) ||
+          (customerName && c.name.toLowerCase().includes(String(customerName).toLowerCase()))
+        );
+        if (cust?.email) resolvedEmail = cust.email;
+      }
+    }
 
     let upiUri: string | undefined;
     if (paymentMode === 'UPI') {
@@ -28,6 +46,8 @@ router.post('/checkout', async (req: Request, res: Response) => {
       billNumber,
       customerName: customerName || 'Walk-in',
       customerPhone,
+      customerEmail: resolvedEmail,
+      emailReceiptSent: false,
       items,
       billSubtotal,
       previousKhata: previousKhata || 0,
@@ -62,10 +82,20 @@ router.post('/checkout', async (req: Request, res: Response) => {
       await addToKhata(customerName, customerPhone, grandTotal);
     }
 
+    // Auto-send PDF receipt via Gmail when payment status is immediately known (CASH / KHATA)
+    let emailReceiptSent = false;
+    let emailReceiptError: string | undefined;
+    if ((paymentMode === 'CASH' || paymentMode === 'KHATA') && resolvedEmail && isGmailConnected()) {
+      const emailRes = await dispatchBillEmailReceipt(savedBill, resolvedEmail);
+      emailReceiptSent = emailRes.sent;
+      emailReceiptError = emailRes.error;
+      savedBill.emailReceiptSent = emailReceiptSent;
+    }
+
     // Build WhatsApp link
     const whatsappLink = buildWhatsAppReceiptLink(savedBill);
 
-    return res.json({ ...savedBill, whatsappLink });
+    return res.json({ ...savedBill, whatsappLink, emailReceiptSent, emailReceiptError });
   } catch (err: any) {
     console.error('Checkout error:', err);
     return res.status(500).json({ error: err.message });
@@ -174,6 +204,50 @@ router.post('/:id/verify-manual', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/bills/:id/receipt.pdf — download PDF receipt
+router.get('/:id/receipt.pdf', async (req: Request, res: Response) => {
+  try {
+    let bill: any;
+    if (isMongoConnected()) {
+      bill = await Bill.findById(req.params.id).lean();
+    } else {
+      bill = readStore().bills.find((b: any) => b._id === req.params.id);
+    }
+    if (!bill) return res.status(404).json({ error: 'Bill not found' });
+
+    const pdfBuffer = await generateBillPdfBuffer(bill);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="Vakya_Receipt_${bill.billNumber}.pdf"`);
+    return res.send(pdfBuffer);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/bills/:id/send-receipt — generate PDF & email via Gmail
+router.post('/:id/send-receipt', async (req: Request, res: Response) => {
+  try {
+    const overrideEmail = req.body?.email ? String(req.body.email).trim().toLowerCase() : undefined;
+    let bill: any;
+    if (isMongoConnected()) {
+      bill = await Bill.findById(req.params.id).lean();
+    } else {
+      bill = readStore().bills.find((b: any) => b._id === req.params.id);
+    }
+    if (!bill) return res.status(404).json({ error: 'Bill not found' });
+
+    const targetEmail = overrideEmail || bill.customerEmail;
+    if (!targetEmail) {
+      return res.status(400).json({ sent: false, error: 'No buyer Gmail/email address provided.' });
+    }
+
+    const result = await dispatchBillEmailReceipt(bill, targetEmail);
+    return res.json(result);
+  } catch (err: any) {
+    return res.status(500).json({ sent: false, error: err.message });
+  }
+});
+
 // POST /api/bills/webhook/payment-alert
 router.post('/webhook/payment-alert', async (req: Request, res: Response) => {
   try {
@@ -200,6 +274,29 @@ router.post('/webhook/payment-alert', async (req: Request, res: Response) => {
 });
 
 // Helpers
+async function dispatchBillEmailReceipt(bill: any, toEmail: string): Promise<{ sent: boolean; error?: string }> {
+  try {
+    const pdfBuffer = await generateBillPdfBuffer(bill);
+    const result = await sendReceiptEmail({ to: toEmail, bill, pdfBuffer });
+    if (result.sent) {
+      if (isMongoConnected()) {
+        await Bill.findByIdAndUpdate(bill._id, { customerEmail: toEmail, emailReceiptSent: true });
+      } else {
+        const store = readStore();
+        const idx = store.bills.findIndex((b: any) => b._id === bill._id);
+        if (idx !== -1) {
+          store.bills[idx].customerEmail = toEmail;
+          store.bills[idx].emailReceiptSent = true;
+          writeStore(store);
+        }
+      }
+    }
+    return result;
+  } catch (err: any) {
+    return { sent: false, error: err?.message || 'Failed to generate/send PDF receipt' };
+  }
+}
+
 async function markBillPaid(bill: any, utrNumber: string): Promise<void> {
   if (isMongoConnected()) {
     await Bill.findByIdAndUpdate(bill._id, { status: 'PAID', utrNumber });
@@ -214,6 +311,11 @@ async function markBillPaid(bill: any, utrNumber: string): Promise<void> {
   }
   await deductStock(bill.items);
   await settleKhata(bill.customerName, bill.customerPhone, bill.previousKhata);
+
+  if (bill.customerEmail && !bill.emailReceiptSent && isGmailConnected()) {
+    const updatedBill = { ...bill, status: 'PAID', utrNumber };
+    await dispatchBillEmailReceipt(updatedBill, bill.customerEmail);
+  }
 }
 
 async function deductStock(items: any[]): Promise<void> {
