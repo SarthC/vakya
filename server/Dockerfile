@@ -17,7 +17,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 # Install Node dependencies
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 
 # Copy server source
 COPY . .
