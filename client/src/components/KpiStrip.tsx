@@ -11,10 +11,10 @@ const formatCurrency = (amount: number) => `₹${amount.toLocaleString('en-IN')}
 
 export default function KpiStrip({ todaySales, todayExpenses, netProfit, pendingKhata }: KpiStripProps) {
   const cards = [
-    { label: 'TODAY\'S SALES', value: formatCurrency(todaySales), icon: DollarSign, color: '#166534' },
-    { label: 'SHOP EXPENSES', value: formatCurrency(todayExpenses), icon: TrendingDown, color: '#991B1B' },
-    { label: 'NET DAILY PROFIT', value: formatCurrency(netProfit), icon: TrendingUp, color: netProfit >= 0 ? '#166534' : '#991B1B' },
-    { label: 'PENDING KHATA', value: formatCurrency(pendingKhata), icon: Wallet, color: '#92400E' },
+    { label: 'GROSS PRODUCE SALES', value: formatCurrency(todaySales), icon: DollarSign, color: '#166534' },
+    { label: 'TRANSPORT & MANDI COSTS', value: formatCurrency(todayExpenses), icon: TrendingDown, color: '#991B1B' },
+    { label: 'NET FARMER REALIZATION', value: formatCurrency(netProfit), icon: TrendingUp, color: netProfit >= 0 ? '#166534' : '#991B1B' },
+    { label: 'PENDING BUYER DUES', value: formatCurrency(pendingKhata), icon: Wallet, color: '#92400E' },
   ];
 
   return (

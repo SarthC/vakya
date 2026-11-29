@@ -14,8 +14,12 @@ SLOTS = [
     {"id": 3, "name": "Night (9 PM - 11 PM)", "short": "Night", "hours": [21, 22, 23]},
 ]
 
-# Domain-informed hourly/slot affinity weights per Kirana category
+# Domain-informed hourly/slot affinity weights per FPO & produce category
 CATEGORY_SLOT_WEIGHTS = {
+    "Vegetables": [2.4, 1.3, 1.1, 0.4],
+    "Fruits": [2.2, 1.4, 1.2, 0.5],
+    "Grains": [1.3, 2.2, 1.5, 0.4],
+    "Oilseeds": [1.2, 2.1, 1.4, 0.3],
     "Dairy": [2.2, 0.7, 1.1, 0.8],
     "Beverages": [1.8, 0.9, 1.9, 0.7],
     "Biscuits": [1.3, 0.8, 2.3, 1.1],

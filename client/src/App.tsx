@@ -40,9 +40,9 @@ export default function App() {
       />
 
       <main>
-        {activeTab === 'workbench' && (
+        <div className={activeTab === 'workbench' ? 'block' : 'hidden'}>
           <WorkbenchView key={workbenchKey} dashboard={dashboard} onRefresh={fetchDashboard} />
-        )}
+        </div>
         {activeTab === 'inventory' && <InventoryView onRefresh={fetchDashboard} />}
         {activeTab === 'transactions' && <TransactionsView onRefresh={fetchDashboard} />}
         {activeTab === 'expenses' && <ExpensesView onRefresh={fetchDashboard} />}

@@ -10,11 +10,11 @@ interface NavbarProps {
 }
 
 const tabs: Array<{ id: TabName; label: string; icon: React.ElementType }> = [
-  { id: 'workbench', label: 'Counter Workbench', icon: Mic },
-  { id: 'inventory', label: 'Inventory', icon: Package },
-  { id: 'transactions', label: 'Transactions', icon: FileText },
-  { id: 'expenses', label: 'Expenses & P&L', icon: Receipt },
-  { id: 'khata', label: 'Khata Ledger', icon: Users },
+  { id: 'workbench', label: 'FPO Market Desk', icon: Mic },
+  { id: 'inventory', label: 'Produce Lots', icon: Package },
+  { id: 'transactions', label: 'Buyer Orders', icon: FileText },
+  { id: 'expenses', label: 'Costs & Realization', icon: Receipt },
+  { id: 'khata', label: 'Buyer Dues', icon: Users },
 ];
 
 export default function Navbar({ activeTab, setActiveTab, gmailConnected, onNewBill }: NavbarProps) {
@@ -24,7 +24,7 @@ export default function Navbar({ activeTab, setActiveTab, gmailConnected, onNewB
       <div className="flex items-center gap-2.5">
         <div className="w-[22px] h-[22px] bg-[#0A0A0A] rounded-[4px]" />
         <span className="text-[16px] font-bold text-[#0A0A0A]">Vakya</span>
-        <span className="text-[10px] uppercase tracking-widest text-[#6B7280] font-medium">STORE OS</span>
+        <span className="text-[10px] uppercase tracking-widest text-[#6B7280] font-medium">AGRI MARKET OS</span>
       </div>
 
       {/* Center: Nav Tabs */}
@@ -63,7 +63,7 @@ export default function Navbar({ activeTab, setActiveTab, gmailConnected, onNewB
           onClick={onNewBill}
           className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] transition-colors"
         >
-          New Voice Bill
+          New Buyer Order
         </button>
       </div>
     </nav>

@@ -2,6 +2,9 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export type ExpenseCategory =
   | "TRANSPORT"
+  | "HAMALI"
+  | "MANDI_FEE"
+  | "COMMISSION"
   | "UTILITY"
   | "SUPPLIER"
   | "TEA_SNACKS"
@@ -19,7 +22,7 @@ const ExpenseSchema = new Schema<IExpense>(
     amount: { type: Number, required: true },
     category: {
       type: String,
-      enum: ["TRANSPORT", "UTILITY", "SUPPLIER", "TEA_SNACKS", "MISC"],
+      enum: ["TRANSPORT", "HAMALI", "MANDI_FEE", "COMMISSION", "UTILITY", "SUPPLIER", "TEA_SNACKS", "MISC"],
       required: true,
     },
     description: { type: String, required: true },

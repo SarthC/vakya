@@ -73,6 +73,7 @@ export interface AgentResponse {
   customerName?: string | null;
   customerPhone?: string | null;
   customerCreated?: boolean;
+  customerStepNext?: 'PHONE' | 'DONE';
   paymentMode?: 'UPI' | 'CASH' | 'KHATA' | null;
   items?: Array<{ matchedSku: string; qty: number }>;
   removeSku?: string | null;

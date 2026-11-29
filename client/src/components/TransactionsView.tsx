@@ -45,7 +45,7 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <PageHeader eyebrow="TRANSACTION & KHATA DESK" title="Bills & Ledger" subtitle="View all transaction history, payment statuses, and customer billing records." />
+      <PageHeader eyebrow="COLLECTIVE SELLING & ORDER LEDGER" title="Buyer Orders & Receipts" subtitle="View all institutional buyer orders, payment statuses, UTR verifications, and credit records." />
 
       <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
         <table className="w-full">

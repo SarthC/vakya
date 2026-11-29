@@ -7,10 +7,13 @@ interface ExpensesViewProps {
   onRefresh: () => void;
 }
 
-const CATEGORIES = ['TRANSPORT', 'UTILITY', 'SUPPLIER', 'TEA_SNACKS', 'MISC'] as const;
+const CATEGORIES = ['TRANSPORT', 'HAMALI', 'MANDI_FEE', 'COMMISSION', 'UTILITY', 'SUPPLIER', 'TEA_SNACKS', 'MISC'] as const;
 
 const categoryColors: Record<string, { bg: string; text: string }> = {
   TRANSPORT: { bg: 'bg-[#DBEAFE]', text: 'text-[#1E40AF]' },
+  HAMALI: { bg: 'bg-[#E0E7FF]', text: 'text-[#3730A3]' },
+  MANDI_FEE: { bg: 'bg-[#FEF3C7]', text: 'text-[#92400E]' },
+  COMMISSION: { bg: 'bg-[#FCE7F3]', text: 'text-[#9D174D]' },
   UTILITY: { bg: 'bg-[#FEF3C7]', text: 'text-[#92400E]' },
   SUPPLIER: { bg: 'bg-[#E0E7FF]', text: 'text-[#3730A3]' },
   TEA_SNACKS: { bg: 'bg-[#FCE7F3]', text: 'text-[#9D174D]' },
@@ -58,14 +61,14 @@ export default function ExpensesView({ onRefresh }: ExpensesViewProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <PageHeader eyebrow="SHOP EXPENSE TRACKER" title="Expenses & P&L" subtitle="Track daily shop expenses and monitor your net profit and loss." />
+      <PageHeader eyebrow="FPO COST & REALIZATION TRACKER" title="Transport & Mandi Costs" subtitle="Track tempo bhada, hamali, and mandi fees to compute transparent net farmer realization." />
 
       {/* P&L Strip */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
-          { label: "TODAY'S SALES", value: summary.todaySales, color: '#166534' },
-          { label: "TODAY'S EXPENSES", value: summary.todayExpenses, color: '#991B1B' },
-          { label: 'NET PROFIT', value: summary.netProfit, color: summary.netProfit >= 0 ? '#166534' : '#991B1B' },
+          { label: 'GROSS PRODUCE SALES', value: summary.todaySales, color: '#166534' },
+          { label: 'TRANSPORT & MANDI COSTS', value: summary.todayExpenses, color: '#991B1B' },
+          { label: 'NET FARMER REALIZATION', value: summary.netProfit, color: summary.netProfit >= 0 ? '#166534' : '#991B1B' },
         ].map(card => (
           <div key={card.label} className="rounded-[4px] bg-white border border-[#E5E7EB] p-5">
             <p className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-semibold">{card.label}</p>

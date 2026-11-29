@@ -63,10 +63,97 @@ async function findOrCreateCustomer(customerName: string | null, customerPhone: 
 
 router.post('/command', async (req: Request, res: Response) => {
   try {
-    const { transcript, currentCart, paymentMode, expectingCustomer } = req.body;
+    const { transcript, currentCart, paymentMode, customerStep, pendingCustomerName } = req.body;
 
     if (!transcript) {
       return res.status(400).json({ error: 'Transcript is required' });
+    }
+
+    // Handle 2-step customer onboarding: Step 1 (Name) -> Step 2 (Phone)
+    if (customerStep === 'NAME') {
+      const digitsOnly = transcript.replace(/[\s-]/g, '');
+      const phoneMatch = digitsOnly.match(/(\d{10})/);
+      const cleanedName = transcript
+        .replace(/[\d\s-]{10,}/g, '')
+        .replace(/\b(mera|naam|customer|name|hai|ji|sir)\b/gi, '')
+        .trim();
+
+      const formattedName = cleanedName
+        ? cleanedName
+            .split(/\s+/)
+            .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+            .join(' ')
+        : 'Walk-in';
+
+      if (phoneMatch) {
+        const { customer, created } = await findOrCreateCustomer(formattedName, phoneMatch[1]);
+        const khata = customer?.khataBalance || 0;
+        const ttsReply = created
+          ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products bataiye.`
+          : khata > 0
+            ? `${customer.name} mil gaye, inka ${khata} rupaye purana khata baaki hai. Ab products bataiye.`
+            : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products bataiye.`;
+        return res.json({
+          intent: 'ATTACH_CUSTOMER',
+          customerName: customer?.name || formattedName,
+          customerPhone: customer?.phone || phoneMatch[1],
+          previousKhata: khata,
+          customerCreated: created,
+          customerStepNext: 'DONE',
+          items: [],
+          ttsReply,
+        });
+      }
+
+      return res.json({
+        intent: 'ATTACH_CUSTOMER',
+        customerName: formattedName,
+        customerPhone: null,
+        previousKhata: 0,
+        customerStepNext: 'PHONE',
+        items: [],
+        ttsReply: `${formattedName} add ho gaya. Ab contact number bataiye.`,
+      });
+    }
+
+    if (customerStep === 'PHONE') {
+      const digitsOnly = transcript.replace(/[\s-]/g, '');
+      const phoneMatch = digitsOnly.match(/(\d{10})/);
+      const isSkip = /\b(skip|nahi|no|chhodo)\b/i.test(transcript);
+
+      if (!phoneMatch && !isSkip) {
+        return res.json({
+          intent: 'ATTACH_CUSTOMER',
+          customerName: pendingCustomerName || null,
+          customerPhone: null,
+          previousKhata: 0,
+          customerStepNext: 'PHONE',
+          items: [],
+          ttsReply: 'Kripya 10 digit contact number bataiye, ya skip boliye.',
+        });
+      }
+
+      const nameToUse = pendingCustomerName || 'Walk-in';
+      const phoneToUse = phoneMatch ? phoneMatch[1] : null;
+      const { customer, created } = await findOrCreateCustomer(nameToUse, phoneToUse);
+      const khata = customer?.khataBalance || 0;
+
+      const ttsReply = created
+        ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products bataiye.`
+        : khata > 0
+          ? `${customer.name} mil gaye, inka ${khata} rupaye purana khata baaki hai. Ab products bataiye.`
+          : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products bataiye.`;
+
+      return res.json({
+        intent: 'ATTACH_CUSTOMER',
+        customerName: customer?.name || nameToUse,
+        customerPhone: customer?.phone || phoneToUse,
+        previousKhata: khata,
+        customerCreated: created,
+        customerStepNext: 'DONE',
+        items: [],
+        ttsReply,
+      });
     }
 
     // Get product catalog
@@ -78,34 +165,7 @@ router.post('/command', async (req: Request, res: Response) => {
     }
 
     // Process through Gemma agent
-    let agentResponse = await processCommand(transcript, currentCart, products);
-
-    // If expecting customer details and user gave a plain name/phone (e.g. "Ramesh" or "Amit 9876543210")
-    if (
-      expectingCustomer &&
-      agentResponse.intent === 'STORE_QUERY' &&
-      agentResponse.items.length === 0
-    ) {
-      const phoneMatch = transcript.match(/\b(\d{10})\b/);
-      const cleanedName = transcript
-        .replace(/\b\d{10}\b/g, '')
-        .replace(/\b(mera|naam|customer|name|hai|phone|number)\b/gi, '')
-        .trim();
-
-      if (cleanedName || phoneMatch) {
-        agentResponse = {
-          ...agentResponse,
-          intent: 'ATTACH_CUSTOMER',
-          customerName: cleanedName
-            ? cleanedName
-                .split(/\s+/)
-                .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-                .join(' ')
-            : null,
-          customerPhone: phoneMatch ? phoneMatch[1] : null,
-        };
-      }
-    }
+    const agentResponse = await processCommand(transcript, currentCart, products);
 
     // 1. ATTACH_CUSTOMER: find or auto-create customer and report Khata status
     if (agentResponse.intent === 'ATTACH_CUSTOMER') {
@@ -117,16 +177,16 @@ router.post('/command', async (req: Request, res: Response) => {
       if (!customer) {
         return res.json({
           ...agentResponse,
-          ttsReply: 'Customer ka naam ya phone number batayein.',
+          ttsReply: 'Customer ka naam ya phone number bataiye.',
         });
       }
 
       const khataBalance = customer.khataBalance || 0;
       const ttsReply = created
-        ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products batayein.`
+        ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products bataiye.`
         : khataBalance > 0
-          ? `${customer.name} mil gaye, inka ${khataBalance} rupaye purana khata baaki hai. Ab products batayein.`
-          : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products batayein.`;
+          ? `${customer.name} mil gaye, inka ${khataBalance} rupaye purana khata baaki hai. Ab products bataiye.`
+          : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products bataiye.`;
 
       return res.json({
         ...agentResponse,
@@ -139,7 +199,7 @@ router.post('/command', async (req: Request, res: Response) => {
     }
 
     // 2. STORE_QUERY: include live sales/expenses/profit if asking about P&L
-    if (agentResponse.intent === 'STORE_QUERY' && transcript.toLowerCase().match(/profit|bikri|sales|kitna/)) {
+    if (agentResponse.intent === 'STORE_QUERY' && transcript.toLowerCase().match(/profit|realization|bikri|sales|kitna/)) {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
       let todaySales = 0;
@@ -164,7 +224,7 @@ router.post('/command', async (req: Request, res: Response) => {
       const netProfit = todaySales - todayExpenses;
       return res.json({
         ...agentResponse,
-        ttsReply: `Aaj ki bikri ${todaySales} rupaye, kharch ${todayExpenses} rupaye, aur net profit ${netProfit} rupaye hai.`,
+        ttsReply: `Aaj ki gross produce sales ${todaySales} rupaye, transport aur mandi kharch ${todayExpenses} rupaye, aur net farmer realization ${netProfit} rupaye hai.`,
       });
     }
 

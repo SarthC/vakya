@@ -61,15 +61,15 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <PageHeader eyebrow="CUSTOMER CREDIT LEDGER" title="Khata Book" subtitle="Manage customer credit accounts, outstanding balances, and repayments." />
+      <PageHeader eyebrow="BUYER CREDIT & DUES LEDGER" title="Buyer Dues Ledger" subtitle="Manage institutional buyer credit accounts, outstanding balances, and repayments." />
 
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
-          <p className="text-[13px] text-[#6B7280]">{customers.length} customers</p>
+          <p className="text-[13px] text-[#6B7280]">{customers.length} buyers</p>
           <span className="text-[13px] font-semibold text-[#991B1B]">Total Pending: ₹{totalKhata.toLocaleString('en-IN')}</span>
         </div>
         <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
-          <Plus size={14} /> New Customer
+          <Plus size={14} /> New Buyer
         </button>
       </div>
 

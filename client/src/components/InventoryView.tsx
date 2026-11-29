@@ -134,7 +134,7 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <PageHeader eyebrow="INVENTORY PARTITION VIEW" title="Stock Explorer" subtitle="Browse, restock, and predict time-of-day product demand using Python ML." />
+      <PageHeader eyebrow="FPO PRODUCE LOT INVENTORY" title="Produce Lots & Forecast" subtitle="Browse aggregated farm lots, restock mandi arrivals, and predict buyer demand using Python ML." />
 
       <div className="flex items-center justify-between mb-5">
         <div className="flex gap-2">

@@ -25,6 +25,11 @@ export function formatTextForSpeech(text: string): string {
     .replace(/(\d+(?:\.\d+)?)\s*kg\b/gi, '$1 kilo')
     .replace(/(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 ml')
     .replace(/(\d+(?:\.\d+)?)\s*l\b/gi, '$1 litre')
+    .replace(/\bbatayein\b/gi, 'bataiye')
+    .replace(/\bkrdo\b/gi, 'kar do')
+    .replace(/\bkrre\b/gi, 'karein')
+    .replace(/\bhogya\b/gi, 'ho gaya')
+    .replace(/\bprr\b/gi, 'par')
     .replace(/[×*]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

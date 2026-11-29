@@ -14,10 +14,10 @@ interface WorkbenchViewProps {
 type InputMode = 'voice' | 'quick' | 'text';
 
 const TEST_SCENARIOS = [
-  'Ramesh ke liye 2 kilo chini, 3 Maggi, aur 1 Amul butter',
-  'Haan Nutralite butter add kar do',
-  '500 rupaye tempo bhada aur 40 rupaye chai kharch mein likh do',
-  'Aaj ka net profit kitna hua?',
+  'FreshMart buyer ke liye 100 kilo pyaaz, 50 kilo tamatar, aur 20 kilo hapus aam',
+  'Haan Kesar aam add kar do',
+  '800 rupaye tempo bhada aur 150 rupaye mandi hamali kharch mein likh do',
+  'Aaj ka net realization kitna hua?',
 ];
 
 export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewProps) {
@@ -36,7 +36,9 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
   const [awaitingPaymentMode, setAwaitingPaymentMode] = useState(false);
   const awaitingPaymentRef = useRef(false);
   awaitingPaymentRef.current = awaitingPaymentMode;
-  const [billStage, setBillStage] = useState<'IDLE' | 'AWAITING_CUSTOMER' | 'ADDING_PRODUCTS' | 'AWAITING_PAYMENT_MODE'>('IDLE');
+  const [billStage, setBillStage] = useState<
+    'IDLE' | 'AWAITING_CUSTOMER_NAME' | 'AWAITING_CUSTOMER_PHONE' | 'ADDING_PRODUCTS' | 'AWAITING_PAYMENT_MODE'
+  >('IDLE');
   const billStageRef = useRef(billStage);
   billStageRef.current = billStage;
 
@@ -101,11 +103,15 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
             paymentMode,
           }),
         });
+        if (!res.ok) {
+          throw new Error('Checkout failed');
+        }
         const bill: Bill = await res.json();
         setCurrentBill(bill);
 
         if (paymentMode === 'UPI') {
           setShowPaymentModal(true);
+          setBillStage('IDLE');
           speak(`Slice UPI QR ready hai. Total ${grandTotal} rupaye.`);
         } else {
           const modeText = paymentMode === 'CASH' ? 'PAID mark' : 'Khata mein add';
@@ -160,13 +166,21 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
       setIsProcessing(true);
 
       try {
+        const customerStep =
+          billStageRef.current === 'AWAITING_CUSTOMER_NAME'
+            ? 'NAME'
+            : billStageRef.current === 'AWAITING_CUSTOMER_PHONE'
+              ? 'PHONE'
+              : undefined;
+
         const res = await fetch('/api/agent/command', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             transcript: command,
             currentCart: cartRef.current,
-            expectingCustomer: billStageRef.current === 'AWAITING_CUSTOMER',
+            customerStep,
+            pendingCustomerName: customerRef.current.customerName || undefined,
           }),
         });
         const data: AgentResponse = await res.json();
@@ -193,19 +207,24 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
 
         if (data.customerName) {
           setCustomerName(data.customerName);
-          if (billStageRef.current === 'AWAITING_CUSTOMER' || billStageRef.current === 'IDLE') {
-            setBillStage('ADDING_PRODUCTS');
-          }
         }
         if (data.customerPhone) setCustomerPhone(data.customerPhone);
         if (typeof data.previousKhata === 'number') setPreviousKhata(data.previousKhata);
+
+        if (data.customerStepNext === 'PHONE') {
+          setBillStage('AWAITING_CUSTOMER_PHONE');
+        } else if (data.customerStepNext === 'DONE') {
+          setBillStage('ADDING_PRODUCTS');
+        } else if (data.customerName && (billStageRef.current === 'AWAITING_CUSTOMER_NAME' || billStageRef.current === 'IDLE')) {
+          setBillStage('ADDING_PRODUCTS');
+        }
 
         if (data.intent === 'CLEAR_CART') {
           setCart([]);
           setCustomerName('');
           setCustomerPhone('');
           setPreviousKhata(0);
-          setBillStage('AWAITING_CUSTOMER');
+          setBillStage('AWAITING_CUSTOMER_NAME');
         } else if (data.intent === 'REMOVE_ITEM') {
           setCart(prev => {
             if (data.removeSku) {
@@ -256,8 +275,22 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
             }
             return merged;
           });
-        } else if (data.intent === 'CHECKOUT_BILL' && data.paymentMode) {
-          await handleCheckoutRef.current(data.paymentMode);
+        } else if (data.intent === 'CHECKOUT_BILL') {
+          const rawMode = (data.paymentMode || '').toUpperCase();
+          const lowerCmd = command.toLowerCase();
+          const mode: 'UPI' | 'CASH' | 'KHATA' | null =
+            rawMode === 'UPI' || rawMode === 'CASH' || rawMode === 'KHATA'
+              ? (rawMode as 'UPI' | 'CASH' | 'KHATA')
+              : /\b(upi|qr|slice)\b/i.test(lowerCmd)
+                ? 'UPI'
+                : /\b(paid|cash|nagad)\b/i.test(lowerCmd)
+                  ? 'CASH'
+                  : /\b(khata|udhaar)\b/i.test(lowerCmd)
+                    ? 'KHATA'
+                    : null;
+          if (mode) {
+            await handleCheckoutRef.current(mode);
+          }
         } else if (data.intent === 'LOG_EXPENSE' && data.expense) {
           await fetch('/api/expenses', {
             method: 'POST',
@@ -362,9 +395,9 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
       <PageHeader
-        eyebrow="AUTONOMOUS COUNTER ENGINE"
-        title="Counter Workbench"
-        subtitle="Speak Hinglish orders hands-free, validate live stock, auto-attach customers, and verify Slice UPI payments."
+        eyebrow="VOICE-FIRST COLLECTIVE SELLING ENGINE"
+        title="FPO Order & Market Desk"
+        subtitle="Speak Hinglish or Marathi produce orders hands-free, compare mandi rates, validate FPO lots, and verify Slice UPI payments."
       />
 
       {dashboard && (
@@ -375,6 +408,36 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
           pendingKhata={dashboard.pendingKhata}
         />
       )}
+
+      {/* Reference Mandi Rates Banner */}
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] px-5 py-3.5 mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-block w-2 h-2 rounded-full bg-[#16A34A]" />
+          <span className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-semibold">
+            REFERENCE MANDI RATES
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-[#0A0A0A]">
+          <span>
+            <strong className="font-semibold">Pune APMC</strong> • Red Onion (Grade A) •{' '}
+            <span className="font-mono font-semibold text-[#166534]">₹2,400/quintal</span>{' '}
+            <span className="text-[11px] text-[#6B7280]">(₹24/kg)</span>
+          </span>
+          <span className="text-[#D1D5DB]">|</span>
+          <span>
+            <strong className="font-semibold">Lasalgaon Mandi</strong> • Lokwan Wheat (Grade A) •{' '}
+            <span className="font-mono font-semibold text-[#166534]">₹3,200/quintal</span>
+          </span>
+          <span className="text-[#D1D5DB]">|</span>
+          <span>
+            <strong className="font-semibold">Vashi APMC</strong> • Kesar Mango (Grade A) •{' '}
+            <span className="font-mono font-semibold text-[#166534]">₹9,500/quintal</span>
+          </span>
+        </div>
+        <span className="text-[11px] uppercase tracking-[0.06em] text-[#6B7280] font-medium">
+          Updated Today
+        </span>
+      </div>
 
       {/* Segmented Input Card */}
       <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-6 mb-6">
@@ -422,9 +485,9 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
                 if (isListening) {
                   stopListening();
                 } else {
-                  if (!customerName && cart.length === 0) {
-                    setBillStage('AWAITING_CUSTOMER');
-                    const greet = 'Namaste! Customer ka naam ya phone number batayein.';
+                  if (billStage === 'IDLE' && !customerName && cart.length === 0) {
+                    setBillStage('AWAITING_CUSTOMER_NAME');
+                    const greet = 'Namaste! Customer ka naam bataiye.';
                     setTtsReply(greet);
                     startListening();
                     speak(greet);
@@ -726,6 +789,8 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
           setCustomerName('');
           setCustomerPhone('');
           setPreviousKhata(0);
+          setBillStage('IDLE');
+          setTtsReply('Payment verify ho gaya hai. Naya bill shuru karein.');
           onRefresh();
         }}
       />

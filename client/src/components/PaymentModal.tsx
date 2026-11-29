@@ -40,6 +40,14 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
     }
   }, [status, utrNumber, onStatusUpdated]);
 
+  useEffect(() => {
+    if (!verified || !isOpen) return;
+    const timer = window.setTimeout(() => {
+      onPaymentVerified();
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [verified, isOpen, onPaymentVerified]);
+
   if (!isOpen || !bill) return null;
 
   const handleVerifyGmail = async () => {
