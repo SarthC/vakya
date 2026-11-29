@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, Package, FileText, Receipt, Users } from 'lucide-react';
+import { Mic, Package, FileText, Receipt, Users, TrendingUp } from 'lucide-react';
 import type { TabName } from '../types/vakya';
 
 interface NavbarProps {
@@ -11,6 +11,7 @@ interface NavbarProps {
 
 const tabs: Array<{ id: TabName; label: string; icon: React.ElementType }> = [
   { id: 'workbench', label: 'FPO Market Desk', icon: Mic },
+  { id: 'mandi', label: 'Mandi Prices', icon: TrendingUp },
   { id: 'inventory', label: 'Produce Lots', icon: Package },
   { id: 'transactions', label: 'Buyer Orders', icon: FileText },
   { id: 'expenses', label: 'Costs & Realization', icon: Receipt },

@@ -1,0 +1,320 @@
+import { useState, useEffect, useCallback } from 'react';
+import { RefreshCw, TrendingUp, Calculator, MapPin } from 'lucide-react';
+import PageHeader from './PageHeader';
+import type { MandiPricesResponse, MandiRateRecord } from '../types/vakya';
+
+export default function MandiRatesView() {
+  const [data, setData] = useState<MandiPricesResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [commodityFilter, setCommodityFilter] = useState('ALL');
+  const [marketSearch, setMarketSearch] = useState('');
+
+  // Net Realization Comparator state
+  const [calcCommodity, setCalcCommodity] = useState('Onion');
+  const [calcQtyQuintal, setCalcQtyQuintal] = useState('10');
+  const [buyerOfferPerKg, setBuyerOfferPerKg] = useState('24');
+  const [fpoTransportTotal, setFpoTransportTotal] = useState('800');
+  const [fpoHamaliTotal, setFpoHamaliTotal] = useState('150');
+
+  const fetchRates = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/mandi/prices');
+      if (res.ok) {
+        const json: MandiPricesResponse = await res.json();
+        setData(json);
+        if (json.records.length > 0) {
+          setCalcCommodity(prev =>
+            json.records.some(r => r.commodity === prev) ? prev : json.records[0].commodity
+          );
+        }
+      }
+    } catch {
+      // ignore network error
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRates();
+  }, [fetchRates]);
+
+  const records: MandiRateRecord[] = data?.records || [];
+  const commodities = ['ALL', ...Array.from(new Set(records.map(r => r.commodity)))];
+
+  const filteredRecords = records.filter(r => {
+    const matchesCommodity = commodityFilter === 'ALL' || r.commodity === commodityFilter;
+    const q = marketSearch.trim().toLowerCase();
+    const matchesMarket =
+      !q || r.market.toLowerCase().includes(q) || r.district.toLowerCase().includes(q) || r.state.toLowerCase().includes(q);
+    return matchesCommodity && matchesMarket;
+  });
+
+  // Net Realization comparison for selected commodity
+  const matchingMandis = records.filter(r => r.commodity === calcCommodity);
+  const bestMandi =
+    matchingMandis.length > 0
+      ? matchingMandis.reduce((best, cur) =>
+          cur.netRealizationPerQuintal > best.netRealizationPerQuintal ? cur : best
+        )
+      : null;
+
+  const qtyQ = Math.max(0, parseFloat(calcQtyQuintal) || 0);
+  const offerKg = Math.max(0, parseFloat(buyerOfferPerKg) || 0);
+  const fpoGross = qtyQ * 100 * offerKg;
+  const fpoCosts = (parseFloat(fpoTransportTotal) || 0) + (parseFloat(fpoHamaliTotal) || 0);
+  const fpoNet = fpoGross - fpoCosts;
+  const bestMandiNetTotal = bestMandi ? bestMandi.netRealizationPerQuintal * qtyQ : 0;
+  const advantage = fpoNet - bestMandiNetTotal;
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-8">
+      <PageHeader
+        eyebrow="MANDILENS PRICE INTELLIGENCE"
+        title="Mandi Prices & Net Realization"
+        subtitle="Compare live/reference APMC mandi rates by market, grade, and date, and estimate true net farmer realization after transport and hamali."
+      />
+
+      {/* Top Controls & Source Badge */}
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={commodityFilter}
+            onChange={e => setCommodityFilter(e.target.value)}
+            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] bg-white text-[#0A0A0A] font-medium"
+          >
+            {commodities.map(c => (
+              <option key={c} value={c}>
+                {c === 'ALL' ? 'All Commodities' : c}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            value={marketSearch}
+            onChange={e => setMarketSearch(e.target.value)}
+            placeholder="Filter APMC market or district..."
+            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] w-64"
+          />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span
+            className={`text-[11px] uppercase tracking-[0.06em] font-semibold px-2.5 py-1 rounded-[3px] border ${
+              data?.source === 'AGMARKNET_LIVE'
+                ? 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]'
+                : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
+            }`}
+          >
+            {data?.source === 'AGMARKNET_LIVE' ? 'AGMARKNET LIVE API' : 'APMC REFERENCE FEED'}
+          </span>
+
+          <button
+            onClick={fetchRates}
+            disabled={loading}
+            className="bg-[#0A0A0A] hover:bg-[#262626] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            Refresh Rates
+          </button>
+        </div>
+      </div>
+
+      {/* Net Realization Estimator */}
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-5 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Calculator size={16} className="text-[#DC2626]" />
+            <h2 className="text-[14px] font-bold text-[#0A0A0A] uppercase tracking-[0.04em]">
+              Net Realization Estimator (FPO Direct vs. Nearest APMC)
+            </h2>
+          </div>
+          <span className="text-[11px] text-[#6B7280]">
+            Indicative comparison only — not a guaranteed price
+          </span>
+        </div>
+
+        <div className="grid grid-cols-5 gap-3 mb-4">
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+              Commodity
+            </label>
+            <select
+              value={calcCommodity}
+              onChange={e => setCalcCommodity(e.target.value)}
+              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 text-[13px] bg-white"
+            >
+              {Array.from(new Set(records.map(r => r.commodity))).map(c => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+              Lot Size (Quintals)
+            </label>
+            <input
+              type="number"
+              value={calcQtyQuintal}
+              onChange={e => setCalcQtyQuintal(e.target.value)}
+              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+              Buyer Offer (₹/kg)
+            </label>
+            <input
+              type="number"
+              value={buyerOfferPerKg}
+              onChange={e => setBuyerOfferPerKg(e.target.value)}
+              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+              Tempo Bhada (₹)
+            </label>
+            <input
+              type="number"
+              value={fpoTransportTotal}
+              onChange={e => setFpoTransportTotal(e.target.value)}
+              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+              Mandi Hamali (₹)
+            </label>
+            <input
+              type="number"
+              value={fpoHamaliTotal}
+              onChange={e => setFpoHamaliTotal(e.target.value)}
+              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 pt-3 border-t border-[#E5E7EB]">
+          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
+              FPO DIRECT NET REALIZATION
+            </p>
+            <p className="text-[22px] font-bold text-[#166534] mt-0.5">
+              ₹{Math.round(fpoNet).toLocaleString('en-IN')}
+            </p>
+            <p className="text-[12px] text-[#64748B] mt-0.5">
+              Gross ₹{Math.round(fpoGross).toLocaleString('en-IN')} − ₹{Math.round(fpoCosts).toLocaleString('en-IN')} costs
+            </p>
+          </div>
+
+          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
+              BEST APMC NET ({bestMandi?.market || 'N/A'})
+            </p>
+            <p className="text-[22px] font-bold text-[#0A0A0A] mt-0.5">
+              ₹{Math.round(bestMandiNetTotal).toLocaleString('en-IN')}
+            </p>
+            <p className="text-[12px] text-[#64748B] mt-0.5">
+              {bestMandi
+                ? `Modal ₹${bestMandi.modalPricePerQuintal}/q − ₹${bestMandi.estTransportPerQuintal + bestMandi.estHamaliPerQuintal}/q mandi costs`
+                : 'Select commodity'}
+            </p>
+          </div>
+
+          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
+            <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
+              COLLECTIVE SELLING DELTA
+            </p>
+            <p className={`text-[22px] font-bold mt-0.5 ${advantage >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
+              {advantage >= 0 ? '+' : ''}₹{Math.round(advantage).toLocaleString('en-IN')}
+            </p>
+            <p className="text-[12px] text-[#64748B] mt-0.5">
+              {advantage >= 0 ? 'FPO direct sale yields higher net income' : 'Nearby APMC yields higher net income'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Mandi Rates Table */}
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
+        <table className="w-full">
+          <thead>
+            <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
+              {[
+                'MARKET',
+                'COMMODITY & GRADE',
+                'MIN / MODAL / MAX (₹/QUINTAL)',
+                'MODAL (₹/KG)',
+                'EST. TRANSPORT & HAMALI',
+                'NET REALIZATION / Q',
+                'DATE',
+              ].map(h => (
+                <th
+                  key={h}
+                  className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredRecords.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="text-center py-12 text-[14px] text-[#6B7280]">
+                  No mandi records match your filter.
+                </td>
+              </tr>
+            ) : (
+              filteredRecords.map(r => (
+                <tr key={r.id} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0A0A0A]">
+                      <MapPin size={13} className="text-[#DC2626]" />
+                      {r.market}
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] pl-5">
+                      {r.district ? `${r.district}, ` : ''}{r.state}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="text-[14px] font-medium text-[#0A0A0A]">{r.commodity}</p>
+                    <span className="inline-block text-[11px] bg-[#F3F4F6] text-[#374151] px-2 py-0.5 rounded-[2px] mt-0.5">
+                      {r.grade} • {r.unit}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[13px] text-[#374151]">
+                    ₹{r.minPricePerQuintal.toLocaleString('en-IN')} /{' '}
+                    <strong className="text-[#0A0A0A]">₹{r.modalPricePerQuintal.toLocaleString('en-IN')}</strong> / ₹
+                    {r.maxPricePerQuintal.toLocaleString('en-IN')}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[14px] font-semibold text-[#0A0A0A]">
+                    ₹{r.modalPricePerKg}/kg
+                  </td>
+                  <td className="px-4 py-3 text-[13px] text-[#991B1B] font-mono">
+                    −₹{r.estTransportPerQuintal + r.estHamaliPerQuintal}/q
+                    <span className="block text-[11px] text-[#6B7280]">
+                      (₹{r.estTransportPerQuintal} bhada + ₹{r.estHamaliPerQuintal} hamali)
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1 font-mono text-[14px] font-bold text-[#166534]">
+                      <TrendingUp size={13} />
+                      ₹{r.netRealizationPerQuintal.toLocaleString('en-IN')}/q
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-[12px] text-[#6B7280]">{r.arrivalDate}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

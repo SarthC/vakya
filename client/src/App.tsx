@@ -5,6 +5,7 @@ import InventoryView from './components/InventoryView';
 import TransactionsView from './components/TransactionsView';
 import ExpensesView from './components/ExpensesView';
 import KhataView from './components/KhataView';
+import MandiRatesView from './components/MandiRatesView';
 import type { DashboardSummary, TabName } from './types/vakya';
 
 export default function App() {
@@ -41,8 +42,9 @@ export default function App() {
 
       <main>
         <div className={activeTab === 'workbench' ? 'block' : 'hidden'}>
-          <WorkbenchView key={workbenchKey} dashboard={dashboard} onRefresh={fetchDashboard} />
+          <WorkbenchView key={workbenchKey} dashboard={dashboard} onRefresh={fetchDashboard} onOpenMandi={() => setActiveTab('mandi')} />
         </div>
+        {activeTab === 'mandi' && <MandiRatesView />}
         {activeTab === 'inventory' && <InventoryView onRefresh={fetchDashboard} />}
         {activeTab === 'transactions' && <TransactionsView onRefresh={fetchDashboard} />}
         {activeTab === 'expenses' && <ExpensesView onRefresh={fetchDashboard} />}

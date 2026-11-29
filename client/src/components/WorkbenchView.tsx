@@ -1,14 +1,15 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { Mic, MicOff, Play, Volume2, ArrowRightLeft, ShoppingCart, Send, Plus, Trash2, UserCheck, Radio, Languages } from 'lucide-react';
+import { Mic, MicOff, Play, Volume2, ArrowRightLeft, ShoppingCart, Send, Plus, Trash2, UserCheck, Radio, Languages, RefreshCw } from 'lucide-react';
 import PageHeader from './PageHeader';
 import KpiStrip from './KpiStrip';
 import PaymentModal from './PaymentModal';
 import { useVoiceEngine } from '../hooks/useVoiceEngine';
-import type { DashboardSummary, BillItem, Bill, AgentResponse, Product, AgentLanguage } from '../types/vakya';
+import type { DashboardSummary, BillItem, Bill, AgentResponse, Product, AgentLanguage, MandiRateRecord } from '../types/vakya';
 
 interface WorkbenchViewProps {
   dashboard: DashboardSummary | null;
   onRefresh: () => void;
+  onOpenMandi?: () => void;
 }
 
 type InputMode = 'voice' | 'quick' | 'text';
@@ -63,7 +64,7 @@ function detectPaymentModeFromText(text: string): 'UPI' | 'CASH' | 'KHATA' | nul
   return null;
 }
 
-export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewProps) {
+export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: WorkbenchViewProps) {
   const [inputMode, setInputMode] = useState<InputMode>('voice');
   const [language, setLanguage] = useState<AgentLanguage>('hi');
   const languageRef = useRef<AgentLanguage>(language);
@@ -92,6 +93,21 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
   const [catalog, setCatalog] = useState<Product[]>([]);
   const [manualSku, setManualSku] = useState('');
   const [manualQty, setManualQty] = useState('1');
+  const [mandiRates, setMandiRates] = useState<MandiRateRecord[]>([]);
+  const [mandiSource, setMandiSource] = useState<'AGMARKNET_LIVE' | 'APMC_REFERENCE'>('APMC_REFERENCE');
+  const [loadingMandi, setLoadingMandi] = useState(false);
+
+  const loadMandiRates = useCallback(() => {
+    setLoadingMandi(true);
+    fetch('/api/mandi/prices')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data.records)) setMandiRates(data.records);
+        if (data.source) setMandiSource(data.source);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingMandi(false));
+  }, []);
 
   useEffect(() => {
     fetch('/api/inventory')
@@ -101,7 +117,8 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
         if (data.length > 0) setManualSku(data[0].sku);
       })
       .catch(() => {});
-  }, []);
+    loadMandiRates();
+  }, [loadMandiRates]);
 
   const cartRef = useRef<BillItem[]>([]);
   cartRef.current = cart;
@@ -452,34 +469,43 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
         />
       )}
 
-      {/* Reference Mandi Rates Banner */}
+      {/* Live Reference Mandi Rates Banner */}
       <div className="rounded-[4px] bg-white border border-[#E5E7EB] px-5 py-3.5 mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <span className="inline-block w-2 h-2 rounded-full bg-[#16A34A]" />
           <span className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-semibold">
-            REFERENCE MANDI RATES
+            {mandiSource === 'AGMARKNET_LIVE' ? 'LIVE AGMARKNET RATES' : 'REFERENCE MANDI RATES'}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-[#0A0A0A]">
-          <span>
-            <strong className="font-semibold">Pune APMC</strong> • Red Onion (Grade A) •{' '}
-            <span className="font-mono font-semibold text-[#166534]">₹2,400/quintal</span>{' '}
-            <span className="text-[11px] text-[#6B7280]">(₹24/kg)</span>
-          </span>
-          <span className="text-[#D1D5DB]">|</span>
-          <span>
-            <strong className="font-semibold">Lasalgaon Mandi</strong> • Lokwan Wheat (Grade A) •{' '}
-            <span className="font-mono font-semibold text-[#166534]">₹3,200/quintal</span>
-          </span>
-          <span className="text-[#D1D5DB]">|</span>
-          <span>
-            <strong className="font-semibold">Vashi APMC</strong> • Kesar Mango (Grade A) •{' '}
-            <span className="font-mono font-semibold text-[#166534]">₹9,500/quintal</span>
-          </span>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-[#0A0A0A]">
+          {(mandiRates.length > 0 ? mandiRates.slice(0, 3) : []).map((r, idx) => (
+            <span key={r.id} className="inline-flex items-center gap-1.5">
+              {idx > 0 && <span className="text-[#D1D5DB] mr-3">|</span>}
+              <strong className="font-semibold">{r.market.replace(' (Gultekdi)', '')}</strong> • {r.commodity} ({r.grade}) •{' '}
+              <span className="font-mono font-semibold text-[#166534]">₹{r.modalPricePerQuintal.toLocaleString('en-IN')}/quintal</span>{' '}
+              <span className="text-[11px] text-[#6B7280]">(₹{r.modalPricePerKg}/kg)</span>
+            </span>
+          ))}
         </div>
-        <span className="text-[11px] uppercase tracking-[0.06em] text-[#6B7280] font-medium">
-          Updated Today
-        </span>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={loadMandiRates}
+            disabled={loadingMandi}
+            title="Refresh mandi prices"
+            className="text-[11px] uppercase tracking-[0.06em] text-[#6B7280] hover:text-[#0A0A0A] inline-flex items-center gap-1 font-medium"
+          >
+            <RefreshCw size={11} className={loadingMandi ? 'animate-spin' : ''} />
+            {mandiRates[0]?.arrivalDate || 'Updated Today'}
+          </button>
+          {onOpenMandi && (
+            <button
+              onClick={onOpenMandi}
+              className="text-[12px] font-semibold text-[#0052FF] hover:underline"
+            >
+              Compare All Mandis →
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Segmented Input Card */}

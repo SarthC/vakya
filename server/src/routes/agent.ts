@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { processCommand } from '../services/gemmaAgent';
 import { validateCart } from '../services/stockGuard';
+import { fetchMandiPrices } from '../services/mandiService';
 import {
   normalizeLanguage,
   getCustomerAddedReply,
@@ -195,7 +196,35 @@ router.post('/command', async (req: Request, res: Response) => {
       });
     }
 
-    // 2. STORE_QUERY: include live sales/expenses/profit if asking about P&L
+    // 2. STORE_QUERY: answer live mandi price queries or P&L realization queries
+    if (
+      agentResponse.intent === 'STORE_QUERY' &&
+      transcript.toLowerCase().match(/mandi|bhav|rate|price|बाजारभाव|भाव|दर/)
+    ) {
+      const lowerT = transcript.toLowerCase();
+      let commodityFilter: string | undefined;
+      if (/onion|pyaaz|kanda|कांदा/.test(lowerT)) commodityFilter = 'onion';
+      else if (/wheat|gehu|gahu|गहू/.test(lowerT)) commodityFilter = 'wheat';
+      else if (/tomato|tamatar|टोमॅटो/.test(lowerT)) commodityFilter = 'tomato';
+      else if (/mango|aam|alphonso|kesar|आंबा/.test(lowerT)) commodityFilter = 'mango';
+      else if (/soybean|soya|सोयाबीन/.test(lowerT)) commodityFilter = 'soybean';
+
+      const mandiData = await fetchMandiPrices({ commodity: commodityFilter });
+      const top = mandiData.records[0];
+      if (top) {
+        const reply =
+          language === 'en'
+            ? `${top.market} modal rate for ${top.commodity} (${top.grade}) is ${top.modalPricePerQuintal} rupees per quintal, or ${top.modalPricePerKg} rupees per kilo.`
+            : language === 'mr'
+              ? `${top.market} मध्ये ${top.commodity} चा दर ${top.modalPricePerQuintal} रुपये प्रति क्विंटल म्हणजेच ${top.modalPricePerKg} रुपये किलो आहे.`
+              : `${top.market} mein ${top.commodity} ka mandi bhav ${top.modalPricePerQuintal} rupaye quintal, yaani ${top.modalPricePerKg} rupaye kilo hai.`;
+        return res.json({
+          ...agentResponse,
+          ttsReply: reply,
+        });
+      }
+    }
+
     if (agentResponse.intent === 'STORE_QUERY' && transcript.toLowerCase().match(/profit|realization|bikri|sales|kitna|utpanna|nafa|कमाई|विक्री|किती/)) {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);

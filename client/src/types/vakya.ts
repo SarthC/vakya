@@ -96,6 +96,32 @@ export interface DashboardSummary {
   gmailConnected: boolean;
 }
 
+export interface MandiRateRecord {
+  id: string;
+  market: string;
+  district: string;
+  state: string;
+  commodity: string;
+  matchedSku?: string;
+  grade: string;
+  unit: string;
+  minPricePerQuintal: number;
+  modalPricePerQuintal: number;
+  maxPricePerQuintal: number;
+  modalPricePerKg: number;
+  estTransportPerQuintal: number;
+  estHamaliPerQuintal: number;
+  netRealizationPerQuintal: number;
+  arrivalDate: string;
+  source: 'AGMARKNET_LIVE' | 'APMC_REFERENCE';
+}
+
+export interface MandiPricesResponse {
+  source: 'AGMARKNET_LIVE' | 'APMC_REFERENCE';
+  fetchedAt: string;
+  records: MandiRateRecord[];
+}
+
 export type AgentLanguage = 'en' | 'hi' | 'mr';
 
-export type TabName = 'workbench' | 'inventory' | 'transactions' | 'expenses' | 'khata';
+export type TabName = 'workbench' | 'mandi' | 'inventory' | 'transactions' | 'expenses' | 'khata';
