@@ -71,14 +71,61 @@ router.get('/demand-forecast', async (_req: Request, res: Response) => {
     }
 
     const now = new Date();
-    const forecast = await runPythonForecast({
-      products,
-      bills,
-      currentHour: now.getHours(),
-      dayOfWeek: now.getDay() === 0 ? 6 : now.getDay() - 1,
-    });
-
-    return res.json(forecast);
+    try {
+      const forecast = await runPythonForecast({
+        products,
+        bills,
+        currentHour: now.getHours(),
+        dayOfWeek: now.getDay() === 0 ? 6 : now.getDay() - 1,
+      });
+      return res.json(forecast);
+    } catch (pyErr: any) {
+      console.warn('Python ML forecast unavailable, using heuristic fallback:', pyErr.message);
+      const predictions = products.map((p: any) => {
+        const currentStock = Number(p.stockQty ?? 0);
+        const dailyQty = Math.max(2, Math.round((Number(p.lowStockThreshold ?? 10) * 0.4) * 10) / 10);
+        const daysUntilStockout = Math.round((currentStock / Math.max(dailyQty, 0.1)) * 10) / 10;
+        const recommendedReorderQty = Math.max(0, Math.ceil(dailyQty * 3) - currentStock);
+        const urgency =
+          currentStock === 0 || daysUntilStockout <= 1.5
+            ? 'CRITICAL'
+            : daysUntilStockout <= 3.0
+              ? 'HIGH'
+              : 'NORMAL';
+        return {
+          sku: p.sku,
+          name: p.name,
+          category: p.category || 'General',
+          unit: p.unit || 'kg',
+          currentStock,
+          currentSlotQty: Math.round((dailyQty * 0.35) * 10) / 10,
+          predictedDailyQty: dailyQty,
+          peakTimeSlot: 'Morning (6AM–11AM)',
+          peakSlotShort: 'Morning',
+          peakMultiplier: 1.5,
+          daysUntilStockout,
+          recommendedReorderQty,
+          urgency,
+          slotBreakdown: {
+            Morning: Math.round((dailyQty * 0.35) * 10) / 10,
+            Afternoon: Math.round((dailyQty * 0.25) * 10) / 10,
+            Evening: Math.round((dailyQty * 0.3) * 10) / 10,
+            Night: Math.round((dailyQty * 0.1) * 10) / 10,
+          },
+        };
+      });
+      return res.json({
+        modelInfo: {
+          algorithm: 'Heuristic Fallback (Python sklearn unavailable)',
+          trainingSamples: bills.length,
+          r2Score: 0,
+          currentSlot: 'Morning (6AM–11AM)',
+          generatedAt: now.toISOString(),
+        },
+        timeSlotSummary: [],
+        predictions,
+      });
+    }
   } catch (err: any) {
     console.error('Demand forecast error:', err);
     return res.status(500).json({ error: err.message });
