@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { AgentLanguage } from './i18n';
 
 export type AgentIntent =
   | 'CREATE_BILL'
@@ -41,7 +42,8 @@ let resolvedModel: string | null = null;
 export async function processCommand(
   transcript: string,
   currentCart: any[] = [],
-  productCatalog: any[] = []
+  productCatalog: any[] = [],
+  language: AgentLanguage = 'hi'
 ): Promise<AgentResponse> {
   const genai = getAI();
   const preferredModel = process.env.GEMMA_MODEL || 'gemma-3-27b-it';
@@ -50,39 +52,58 @@ export async function processCommand(
     : Array.from(new Set([preferredModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']));
 
   if (!genai) {
-    return parseFallback(transcript, productCatalog, currentCart);
+    return parseFallback(transcript, productCatalog, currentCart, language);
   }
 
-  const systemPrompt = `You are Vakya, an autonomous voice-first FPO (Farmer Producer Organization) & Farmer Market AI assistant for collective produce selling in India. You understand Hinglish, Hindi, and Marathi agricultural commands.
+  const languageDirective =
+    language === 'en'
+      ? 'Respond in clear, natural Indian English for "ttsReply". Example: "Added 100 kg Red Onion for FreshMart Retail Buyer."'
+      : language === 'mr'
+        ? 'Respond in natural conversational Marathi (Devanagari script) for "ttsReply". Example: "FreshMart Retail Buyer साठी १०० किलो कांदा जोडला आहे."'
+        : 'Respond in natural conversational Hindi/Hinglish for "ttsReply". Example: "FreshMart buyer ke liye 100 kilo pyaaz add ho gaya hai."';
+
+  const askPaymentReply =
+    language === 'en'
+      ? 'Okay, the bill is finalized. Please tell me the payment mode: UPI, Cash, or Credit.'
+      : language === 'mr'
+        ? 'ठीक आहे, बिल फायनल झाले आहे. पेमेंट मोड सांगा: UPI, रोख की उधार?'
+        : 'Ok, bill final ho gaya hai. Payment mode batao.';
+
+  const systemPrompt = `You are Vakya, a multilingual autonomous voice-first FPO (Farmer Producer Organization) & Farmer Market AI assistant for collective produce selling in India. You understand English, Hindi (Devanagari & Hinglish), and Marathi (Devanagari & Roman Marathi) commands seamlessly.
+
+Target Response Language: ${language.toUpperCase()}
+${languageDirective}
 
 Aggregated FPO Produce Catalog:
 ${productCatalog.map(p => `- SKU: ${p.sku}, Name: ${p.name}, Aliases: [${p.aliases.join(', ')}], Price: ${p.price} rupaye/${p.unit}, Stock: ${p.stockQty} ${p.unit}, Substitute: ${p.substituteSku || 'none'}`).join('\n')}
 
 Current Order Cart: ${currentCart.length > 0 ? JSON.stringify(currentCart.map(i => ({ sku: i.sku, name: i.name, qty: i.qty, unit: i.unit }))) : 'Empty'}
 
-Agricultural & Hinglish Unit Conversions (normalize all quantities to kg when the catalog unit is kg):
-- "quintal" / "kwintal" = 100 kg (e.g. "2 quintal pyaaz" -> qty: 200)
-- "bori" / "gunny bag" = 50 kg (e.g. "1 bori gehu" -> qty: 50)
-- "crate" = 20 kg (e.g. "2 crate tamatar" -> qty: 40)
-- "kilo" / "kg" = 1 kg
-- "ek pao" / "paav" = 0.25, "aadha kilo" = 0.5, "dedh kilo" = 1.5, "dhai kilo" = 2.5
-- "ek" = 1, "do" = 2, "teen" = 3, "char" = 4, "paanch" = 5
+Multilingual & Agricultural Unit Conversions (normalize all quantities to kg when the catalog unit is kg):
+- "quintal" / "kwintal" / "क्विंटल" = 100 kg (e.g. "2 quintal pyaaz" -> qty: 200)
+- "bori" / "gunny bag" / "गोणी" / "पोते" = 50 kg
+- "crate" / "क्रेट" = 20 kg
+- "kilo" / "kg" / "किलो" = 1 kg
+- Hindi/Marathi fractions & numbers:
+  - "ek pao" / "paav" / "पाव" = 0.25, "aadha" / "ardha" / "अर्धा" = 0.5, "dedh" / "deed" / "दीड" = 1.5, "dhai" / "adich" / "अडीच" = 2.5
+  - "ek"/"एक"=1, "do"/"don"/"दोन"=2, "teen"/"तीन"=3, "char"/"चार"=4, "paanch"/"paach"/"पाच"=5
+- Marathi produce aliases: "kanda"/"कांदा" = Onion, "gahu"/"गहू" = Wheat, "tamata"/"टोमॅटो" = Tomato, "amba"/"hapus"/"आंबा"/"हापूस" = Alphonso, "kesar"/"केसर" = Kesar Mango, "soyabean"/"सोयाबीन" = Soybean.
 
 Intent Rules:
-1. "CREATE_BILL": FPO operator or buyer is adding produce lots (e.g. "FreshMart buyer ke liye 100 kilo pyaaz, 50 kilo tamatar, aur 20 kilo hapus aam", "2 quintal gehu"). ONLY match produce lots that genuinely exist in the Produce Catalog. Never force-match an unknown commodity to an unrelated SKU.
-2. "REMOVE_ITEM": Operator says an item was wrong or wants to remove/cancel it (e.g. "galat hai", "tamatar hatao", "cancel last item", "remove onion"). Set removeSku or removeLast=true.
-3. "CLEAR_CART": Operator wants to cancel/reset the whole order ("naya order", "naya bill", "cart clear karo", "sab hatao").
-4. "ATTACH_CUSTOMER": Operator gives an institutional buyer name or phone (e.g. "FreshMart Retail Buyer ke naam pe order", "buyer Sahyadri 9123456789").
-5. "ASK_PAYMENT_MODE": Operator/buyer says "bill krdo", "bill kar do", "bill settle krdo", "bill settle kar do", "bill final krdo", "bill final kar do", "payment lo", or "checkout" WITHOUT specifying UPI, Cash/Paid, or Khata. Set ttsReply to "Ok, bill final ho gaya hai. Payment mode batao.".
-6. "CHECKOUT_BILL": Operator/buyer specifies payment mode ("UPI", "Slice", "QR", "paid", "cash", "nagad", "khata", "in khata", "credit"). Set paymentMode to "UPI", "CASH" (for paid/cash), or "KHATA".
-7. "SWAP_SUBSTITUTE": Operator confirms swapping an out-of-stock produce variety with its substitute ("haan kesar aam add kar do").
-8. "LOG_EXPENSE": Operator logs transport, hamali (loading/unloading), mandi fee, or commission costs (e.g. "800 rupaye tempo bhada aur 150 rupaye mandi hamali kharch mein likh do" -> total or primary amount with appropriate category).
+1. "CREATE_BILL": Operator/buyer is adding produce lots in English, Hindi, or Marathi. ONLY match produce lots that genuinely exist in the Produce Catalog.
+2. "REMOVE_ITEM": Operator wants to remove/cancel an item ("remove onion", "tamatar hatao", "कांदा काढा", "cancel last item"). Set removeSku or removeLast=true.
+3. "CLEAR_CART": Reset the whole order ("new order", "clear cart", "naya bill", "नवीन बिल", "सर्व काढा").
+4. "ATTACH_CUSTOMER": Operator gives an institutional buyer name or phone.
+5. "ASK_PAYMENT_MODE": Operator/buyer says "bill krdo", "finalize bill", "bill final kara", "बिल फायनल करा", "checkout" WITHOUT specifying UPI, Cash/Paid, or Khata. Set ttsReply to "${askPaymentReply}".
+6. "CHECKOUT_BILL": Operator/buyer specifies payment mode ("UPI", "Slice", "QR", "paid", "cash", "nagad", "रोख", "khata", "credit", "उधार"). Set paymentMode to "UPI", "CASH", or "KHATA". IMPORTANT: In Marathi/Hindi voice recognition, spoken "UPI" is often transcribed as "यूपीआय", "यू पी आय", "रुपया", or "रूपया" — if the user says any of those for payment mode, ALWAYS set paymentMode to "UPI" (NOT "CASH").
+7. "SWAP_SUBSTITUTE": Operator confirms swapping an out-of-stock produce variety with its substitute ("yes add kesar", "haan kesar aam add kar do", "हो केसर आंबा जोडा").
+8. "LOG_EXPENSE": Operator logs transport, hamali, mandi fee, or commission costs.
 9. "KHATA_PAYMENT": Buyer pays back pending dues / credit.
 10. "RESTOCK_ITEM": FPO adds incoming farm produce stock.
 11. "STORE_QUERY": Asking about net farmer realization, gross sales, transport costs, or general question.
 
 CRITICAL TTS RULE:
-In "ttsReply" (<= 25 words, natural Hinglish), NEVER write compact abbreviations like "100g", "5kg", "1L", or "₹240". ALWAYS write full spoken words with spaces like "100 gram", "50 kilo", "1 quintal", "240 rupaye" so the speech engine pronounces them naturally.
+In "ttsReply" (<= 25 words), NEVER write compact abbreviations like "100g", "5kg", "1L", or "₹240". ALWAYS write full spoken words with spaces like "100 gram", "50 kilo", "1 quintal", "240 rupees" (or "rupaye" / "रुपये") so the speech engine pronounces them naturally.
 
 Respond ONLY with valid JSON (no markdown, no backticks):
 {
@@ -96,7 +117,7 @@ Respond ONLY with valid JSON (no markdown, no backticks):
   "expense": {"amount": number, "category": "TRANSPORT"|"HAMALI"|"MANDI_FEE"|"COMMISSION"|"UTILITY"|"SUPPLIER"|"TEA_SNACKS"|"MISC", "description": "..."} | null,
   "khataPayment": {"customerName": "...", "amount": number} | null,
   "restock": {"matchedSku": "SKU_CODE", "addQty": number} | null,
-  "ttsReply": "Concise Hinglish response in <= 25 words with full spoken units"
+  "ttsReply": "Concise response in ${language.toUpperCase()} (<= 25 words) with full spoken units"
 }`;
 
   for (const model of candidateModels) {
@@ -135,26 +156,34 @@ Respond ONLY with valid JSON (no markdown, no backticks):
     }
   }
 
-  return parseFallback(transcript, productCatalog, currentCart);
+  return parseFallback(transcript, productCatalog, currentCart, language);
 }
 
 const HINDI_NUMBERS: Record<string, number> = {
   ek: 1,
   do: 2,
+  don: 2,
   teen: 3,
   char: 4,
   chaar: 4,
   paanch: 5,
   panch: 5,
+  paach: 5,
   chhe: 6,
+  saha: 6,
   saat: 7,
   aath: 8,
   nau: 9,
+  nav: 9,
   das: 10,
+  daha: 10,
   aadha: 0.5,
   adha: 0.5,
+  ardha: 0.5,
   dedh: 1.5,
+  deed: 1.5,
   dhai: 2.5,
+  adich: 2.5,
   pao: 0.25,
   paav: 0.25,
 };
@@ -168,17 +197,34 @@ function parseQty(text: string): number {
   return 1;
 }
 
-function parseFallback(transcript: string, catalog: any[], currentCart: any[] = []): AgentResponse {
+function parseFallback(
+  transcript: string,
+  catalog: any[],
+  currentCart: any[] = [],
+  language: AgentLanguage = 'hi'
+): AgentResponse {
   const lower = transcript.toLowerCase().trim();
+  const pick = (en: string, hi: string, mr: string) =>
+    language === 'en' ? en : language === 'mr' ? mr : hi;
 
   // 1. Clear cart
-  if (lower.includes('clear cart') || lower.includes('naya bill') || lower.includes('sab hatao') || lower.includes('reset bill')) {
+  if (
+    lower.includes('clear cart') ||
+    lower.includes('naya bill') ||
+    lower.includes('new order') ||
+    lower.includes('sab hatao') ||
+    lower.includes('reset bill')
+  ) {
     return {
       intent: 'CLEAR_CART',
       customerName: null, customerPhone: null, paymentMode: null,
       items: [], removeSku: null, removeLast: false,
       expense: null, khataPayment: null, restock: null,
-      ttsReply: 'Cart clear kar diya hai. Naya bill shuru karein.',
+      ttsReply: pick(
+        'Cart cleared. Let us start a new buyer order.',
+        'Cart clear kar diya hai. Naya bill shuru karein.',
+        'कार्ट रिकामा केला आहे. नवीन ऑर्डर सुरू करूया.'
+      ),
     };
   }
 
@@ -211,42 +257,60 @@ function parseFallback(transcript: string, catalog: any[], currentCart: any[] = 
     };
   }
 
-  // 3. Checkout / Payment mode via voice
+  // 3. Checkout / Payment mode via voice (including Marathi/Hindi STT phonetic variants)
   if (
-    /\b(upi|qr|slice)\b/i.test(lower) &&
-    !lower.includes('khata')
+    (/\b(upi|qr|slice|online|rupya|rupyaa)\b/i.test(lower) ||
+      /you\s*pay/i.test(lower) ||
+      /यूपीआय|यूपीआई|यू\s*पी\s*आय|रुपया|रूपया|क्यू\s*आर|क्यूआर|स्लाईस|स्लाइस|ऑनलाईन|ऑनलाइन/.test(transcript)) &&
+    !lower.includes('khata') &&
+    !/उधार|खाते|खात्यात/.test(transcript)
   ) {
     return {
       intent: 'CHECKOUT_BILL',
       customerName: null, customerPhone: null, paymentMode: 'UPI',
       items: [], expense: null, khataPayment: null, restock: null,
-      ttsReply: 'Slice UPI QR code dikha raha hoon. Payment scan karein.',
+      ttsReply: pick(
+        'Showing Slice UPI QR code. Please scan to pay.',
+        'Slice UPI QR code dikha raha hoon. Payment scan karein.',
+        'Slice UPI QR कोड दाखवत आहे. कृपया पेमेंट स्कॅन करा.'
+      ),
     };
   }
   if (
-    /\b(cash|nagad|paid)\b/i.test(lower) ||
+    /\b(cash|nagad|paid|rokh)\b/i.test(lower) ||
     lower.includes('cash mila') ||
-    lower.includes('cash paid')
+    lower.includes('cash paid') ||
+    /रोख|रोकड|नगद|नकद|पेड|कॅश|कैश/.test(transcript)
   ) {
     return {
       intent: 'CHECKOUT_BILL',
       customerName: null, customerPhone: null, paymentMode: 'CASH',
       items: [], expense: null, khataPayment: null, restock: null,
-      ttsReply: 'Bill paid mark kar diya hai.',
+      ttsReply: pick(
+        'Order marked as paid.',
+        'Bill paid mark kar diya hai.',
+        'ऑर्डर पेड म्हणून नोंदवली आहे.'
+      ),
     };
   }
   if (
     lower.includes('khata mein') ||
     lower.includes('in khata') ||
     lower.includes('udhaar') ||
+    lower.includes('udhar') ||
     lower.includes('add to khata') ||
-    lower === 'khata'
+    lower === 'khata' ||
+    /उधार|उधारी|खात्यात|खाते/.test(transcript)
   ) {
     return {
       intent: 'CHECKOUT_BILL',
       customerName: null, customerPhone: null, paymentMode: 'KHATA',
       items: [], expense: null, khataPayment: null, restock: null,
-      ttsReply: 'Bill khata mein add kar diya hai.',
+      ttsReply: pick(
+        'Order added to buyer credit ledger.',
+        'Bill khata mein add kar diya hai.',
+        'ऑर्डर खरेदीदाराच्या उधार खात्यात नोंदवली आहे.'
+      ),
     };
   }
   if (
@@ -256,19 +320,27 @@ function parseFallback(transcript: string, catalog: any[], currentCart: any[] = 
     lower.includes('settle kar do') ||
     lower.includes('bill krdo') ||
     lower.includes('bill kar do') ||
+    lower.includes('bill kara') ||
     lower.includes('final krdo') ||
     lower.includes('final kar do') ||
     lower.includes('final karo') ||
+    lower.includes('final kara') ||
     lower.includes('payment lo') ||
     lower.includes('payment lena') ||
     lower.includes('checkout') ||
-    lower.includes('paise lo')
+    lower.includes('paise lo') ||
+    /बिल\s*फायनल|बिल\s*करा|फायनल\s*करा|पेमेंट\s*घ्या/.test(transcript)
   ) {
     return {
       intent: 'ASK_PAYMENT_MODE',
       customerName: null, customerPhone: null, paymentMode: null,
       items: [], expense: null, khataPayment: null, restock: null,
-      ttsReply: 'Ok, bill final ho gaya hai. Payment mode batao.',
+      ttsReply:
+        language === 'en'
+          ? 'Okay, the bill is finalized. Please tell me the payment mode.'
+          : language === 'mr'
+            ? 'ठीक आहे, बिल फायनल झाले आहे. पेमेंट मोड सांगा.'
+            : 'Ok, bill final ho gaya hai. Payment mode batao.',
     };
   }
 
@@ -395,17 +467,22 @@ function parseFallback(transcript: string, catalog: any[], currentCart: any[] = 
       paymentMode: null,
       items: [],
       expense: null, khataPayment: null, restock: null,
-      ttsReply: `Customer ${customerName || customerPhone} check kar raha hoon.`,
+      ttsReply: pick(
+        `Checking buyer ${customerName || customerPhone}.`,
+        `Buyer ${customerName || customerPhone} check kar raha hoon.`,
+        `खरेदीदार ${customerName || customerPhone} तपासत आहे.`
+      ),
     };
   }
 
   if (items.length > 0) {
+    const joiner = language === 'en' ? ' and ' : language === 'mr' ? ' आणि ' : ' aur ';
     const spokenItems = items
       .map(i => {
         const p = catalog.find(prod => prod.sku === i.matchedSku);
         return `${i.qty} ${p?.unit || ''} ${p?.name || i.matchedSku}`;
       })
-      .join(' aur ');
+      .join(joiner);
     return {
       intent: 'CREATE_BILL',
       customerName,
@@ -413,7 +490,11 @@ function parseFallback(transcript: string, catalog: any[], currentCart: any[] = 
       paymentMode: null,
       items,
       expense: null, khataPayment: null, restock: null,
-      ttsReply: `${spokenItems} add ho gaya${customerName ? ` ${customerName} ke liye` : ''}.`,
+      ttsReply: pick(
+        `Added ${spokenItems}${customerName ? ` for ${customerName}` : ''}.`,
+        `${spokenItems} add ho gaya${customerName ? ` ${customerName} ke liye` : ''}.`,
+        `${customerName ? `${customerName} साठी ` : ''}${spokenItems} जोडले आहे.`
+      ),
     };
   }
 
@@ -424,6 +505,10 @@ function parseFallback(transcript: string, catalog: any[], currentCart: any[] = 
     paymentMode: null,
     items: [],
     expense: null, khataPayment: null, restock: null,
-    ttsReply: 'Yeh product catalog mein nahi mila. Kripya dobara bolein ya manually add karein.',
+    ttsReply: pick(
+      'This produce item was not found in the catalog. Please speak again or add manually.',
+      'Yeh produce catalog mein nahi mila. Kripya dobara bolein ya manually add karein.',
+      'हा माल कॅटलॉगमध्ये सापडला नाही. कृपया पुन्हा बोला किंवा स्वतः जोडा.'
+    ),
   };
 }

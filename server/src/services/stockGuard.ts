@@ -1,3 +1,5 @@
+import { AgentLanguage, getLowStockWarning, getOutOfStockWarning } from './i18n';
+
 export interface CartItem {
   matchedSku: string;
   qty: number;
@@ -27,7 +29,8 @@ export interface ValidatedCart {
 export function validateCart(
   requestedItems: CartItem[],
   products: any[],
-  customerKhata: number = 0
+  customerKhata: number = 0,
+  language: AgentLanguage = 'hi'
 ): ValidatedCart {
   const items: ValidatedItem[] = [];
   const ttsWarnings: string[] = [];
@@ -55,9 +58,7 @@ export function validateCart(
         substituteSku: product.substituteSku,
         substituteName,
       });
-      ttsWarnings.push(
-        `${product.name} out of stock hai.${substituteName ? ` Kya iski jagah ${substituteName} add karun?` : ''}`
-      );
+      ttsWarnings.push(getOutOfStockWarning(language, product.name, substituteName));
     } else if (product.stockQty < req.qty) {
       // LOW STOCK — clamp
       items.push({
@@ -70,9 +71,7 @@ export function validateCart(
         stockStatus: 'LOW_STOCK',
         availableQty: product.stockQty,
       });
-      ttsWarnings.push(
-        `${product.name} ke sirf ${product.stockQty} ${product.unit} bache hain, wahi add kiye hain.`
-      );
+      ttsWarnings.push(getLowStockWarning(language, product.name, product.stockQty, product.unit));
     } else {
       // OK
       items.push({

@@ -2,6 +2,14 @@ import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { processCommand } from '../services/gemmaAgent';
 import { validateCart } from '../services/stockGuard';
+import {
+  normalizeLanguage,
+  getCustomerAddedReply,
+  getAskPhoneReply,
+  getInvalidPhoneReply,
+  getAskCustomerFallback,
+  getRealizationSummaryReply,
+} from '../services/i18n';
 import Product from '../models/Product';
 import Customer from '../models/Customer';
 import Bill from '../models/Bill';
@@ -63,7 +71,8 @@ async function findOrCreateCustomer(customerName: string | null, customerPhone: 
 
 router.post('/command', async (req: Request, res: Response) => {
   try {
-    const { transcript, currentCart, paymentMode, customerStep, pendingCustomerName } = req.body;
+    const { transcript, currentCart, paymentMode, customerStep, pendingCustomerName, language: rawLang } = req.body;
+    const language = normalizeLanguage(rawLang);
 
     if (!transcript) {
       return res.status(400).json({ error: 'Transcript is required' });
@@ -88,11 +97,7 @@ router.post('/command', async (req: Request, res: Response) => {
       if (phoneMatch) {
         const { customer, created } = await findOrCreateCustomer(formattedName, phoneMatch[1]);
         const khata = customer?.khataBalance || 0;
-        const ttsReply = created
-          ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products bataiye.`
-          : khata > 0
-            ? `${customer.name} mil gaye, inka ${khata} rupaye purana khata baaki hai. Ab products bataiye.`
-            : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products bataiye.`;
+        const ttsReply = getCustomerAddedReply(language, customer.name, created, khata);
         return res.json({
           intent: 'ATTACH_CUSTOMER',
           customerName: customer?.name || formattedName,
@@ -112,14 +117,14 @@ router.post('/command', async (req: Request, res: Response) => {
         previousKhata: 0,
         customerStepNext: 'PHONE',
         items: [],
-        ttsReply: `${formattedName} add ho gaya. Ab contact number bataiye.`,
+        ttsReply: getAskPhoneReply(language, formattedName),
       });
     }
 
     if (customerStep === 'PHONE') {
       const digitsOnly = transcript.replace(/[\s-]/g, '');
       const phoneMatch = digitsOnly.match(/(\d{10})/);
-      const isSkip = /\b(skip|nahi|no|chhodo)\b/i.test(transcript);
+      const isSkip = /\b(skip|nahi|no|chhodo|nako)\b/i.test(transcript);
 
       if (!phoneMatch && !isSkip) {
         return res.json({
@@ -129,7 +134,7 @@ router.post('/command', async (req: Request, res: Response) => {
           previousKhata: 0,
           customerStepNext: 'PHONE',
           items: [],
-          ttsReply: 'Kripya 10 digit contact number bataiye, ya skip boliye.',
+          ttsReply: getInvalidPhoneReply(language),
         });
       }
 
@@ -138,11 +143,7 @@ router.post('/command', async (req: Request, res: Response) => {
       const { customer, created } = await findOrCreateCustomer(nameToUse, phoneToUse);
       const khata = customer?.khataBalance || 0;
 
-      const ttsReply = created
-        ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products bataiye.`
-        : khata > 0
-          ? `${customer.name} mil gaye, inka ${khata} rupaye purana khata baaki hai. Ab products bataiye.`
-          : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products bataiye.`;
+      const ttsReply = getCustomerAddedReply(language, customer.name, created, khata);
 
       return res.json({
         intent: 'ATTACH_CUSTOMER',
@@ -165,7 +166,7 @@ router.post('/command', async (req: Request, res: Response) => {
     }
 
     // Process through Gemma agent
-    const agentResponse = await processCommand(transcript, currentCart, products);
+    const agentResponse = await processCommand(transcript, currentCart, products, language);
 
     // 1. ATTACH_CUSTOMER: find or auto-create customer and report Khata status
     if (agentResponse.intent === 'ATTACH_CUSTOMER') {
@@ -177,16 +178,12 @@ router.post('/command', async (req: Request, res: Response) => {
       if (!customer) {
         return res.json({
           ...agentResponse,
-          ttsReply: 'Customer ka naam ya phone number bataiye.',
+          ttsReply: getAskCustomerFallback(language),
         });
       }
 
       const khataBalance = customer.khataBalance || 0;
-      const ttsReply = created
-        ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products bataiye.`
-        : khataBalance > 0
-          ? `${customer.name} mil gaye, inka ${khataBalance} rupaye purana khata baaki hai. Ab products bataiye.`
-          : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products bataiye.`;
+      const ttsReply = getCustomerAddedReply(language, customer.name, created, khataBalance);
 
       return res.json({
         ...agentResponse,
@@ -199,7 +196,7 @@ router.post('/command', async (req: Request, res: Response) => {
     }
 
     // 2. STORE_QUERY: include live sales/expenses/profit if asking about P&L
-    if (agentResponse.intent === 'STORE_QUERY' && transcript.toLowerCase().match(/profit|realization|bikri|sales|kitna/)) {
+    if (agentResponse.intent === 'STORE_QUERY' && transcript.toLowerCase().match(/profit|realization|bikri|sales|kitna|utpanna|nafa|कमाई|विक्री|किती/)) {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
       let todaySales = 0;
@@ -224,7 +221,7 @@ router.post('/command', async (req: Request, res: Response) => {
       const netProfit = todaySales - todayExpenses;
       return res.json({
         ...agentResponse,
-        ttsReply: `Aaj ki gross produce sales ${todaySales} rupaye, transport aur mandi kharch ${todayExpenses} rupaye, aur net farmer realization ${netProfit} rupaye hai.`,
+        ttsReply: getRealizationSummaryReply(language, todaySales, todayExpenses, netProfit),
       });
     }
 
@@ -249,7 +246,7 @@ router.post('/command', async (req: Request, res: Response) => {
         }
       }
 
-      const validatedCart = validateCart(agentResponse.items, products, customerKhata);
+      const validatedCart = validateCart(agentResponse.items, products, customerKhata, language);
 
       if (validatedCart.ttsOverride) {
         agentResponse.ttsReply = validatedCart.ttsOverride;

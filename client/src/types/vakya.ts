@@ -96,4 +96,6 @@ export interface DashboardSummary {
   gmailConnected: boolean;
 }
 
+export type AgentLanguage = 'en' | 'hi' | 'mr';
+
 export type TabName = 'workbench' | 'inventory' | 'transactions' | 'expenses' | 'khata';

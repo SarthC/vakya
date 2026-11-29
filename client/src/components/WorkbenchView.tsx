@@ -1,10 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { Mic, MicOff, Play, Volume2, ArrowRightLeft, ShoppingCart, Send, Plus, Trash2, UserCheck, Radio } from 'lucide-react';
+import { Mic, MicOff, Play, Volume2, ArrowRightLeft, ShoppingCart, Send, Plus, Trash2, UserCheck, Radio, Languages } from 'lucide-react';
 import PageHeader from './PageHeader';
 import KpiStrip from './KpiStrip';
 import PaymentModal from './PaymentModal';
 import { useVoiceEngine } from '../hooks/useVoiceEngine';
-import type { DashboardSummary, BillItem, Bill, AgentResponse, Product } from '../types/vakya';
+import type { DashboardSummary, BillItem, Bill, AgentResponse, Product, AgentLanguage } from '../types/vakya';
 
 interface WorkbenchViewProps {
   dashboard: DashboardSummary | null;
@@ -13,15 +13,61 @@ interface WorkbenchViewProps {
 
 type InputMode = 'voice' | 'quick' | 'text';
 
-const TEST_SCENARIOS = [
-  'FreshMart buyer ke liye 100 kilo pyaaz, 50 kilo tamatar, aur 20 kilo hapus aam',
-  'Haan Kesar aam add kar do',
-  '800 rupaye tempo bhada aur 150 rupaye mandi hamali kharch mein likh do',
-  'Aaj ka net realization kitna hua?',
+const SCENARIOS_BY_LANG: Record<AgentLanguage, string[]> = {
+  hi: [
+    'FreshMart buyer ke liye 100 kilo pyaaz, 50 kilo tamatar, aur 20 kilo hapus aam',
+    'Haan Kesar aam add kar do',
+    '800 rupaye tempo bhada aur 150 rupaye mandi hamali kharch mein likh do',
+    'Aaj ka net realization kitna hua?',
+  ],
+  en: [
+    'Add 100 kg red onion, 50 kg tomato, and 20 kg alphonso mango for FreshMart buyer',
+    'Yes add Kesar mango instead',
+    'Log 800 rupees tempo transport and 150 rupees mandi hamali expense',
+    'What is today net farmer realization?',
+  ],
+  mr: [
+    'FreshMart buyer साठी १०० किलो कांदा, ५० किलो टोमॅटो आणि २० किलो हापूस आंबा द्या',
+    'हो केसर आंबा जोडा',
+    '८०० रुपये टेम्पो भाडे आणि १५० रुपये मंडी हमाली खर्च लिहा',
+    'आजची शेतकऱ्यांची निव्वळ कमाई किती झाली?',
+  ],
+};
+
+const LANGUAGE_OPTIONS: Array<{ id: AgentLanguage; label: string }> = [
+  { id: 'en', label: 'English' },
+  { id: 'hi', label: 'हिंदी' },
+  { id: 'mr', label: 'मराठी' },
 ];
+
+function detectPaymentModeFromText(text: string): 'UPI' | 'CASH' | 'KHATA' | null {
+  const lower = text.toLowerCase().trim();
+  const isKhata =
+    /\b(khata|udhaar|udhar|credit)\b/i.test(lower) ||
+    lower.includes('in khata') ||
+    /उधार|उधारी|खाते|खात्यात|खता/.test(text);
+  if (isKhata) return 'KHATA';
+
+  // Marathi/Hindi STT often transcribes spoken "UPI" as "यूपीआय", "रुपया", or "रूपया"
+  const isUpi =
+    /\b(upi|qr|slice|online|rupya|rupyaa)\b/i.test(lower) ||
+    /you\s*pay/i.test(lower) ||
+    /यूपीआय|यूपीआई|यू\s*पी\s*आय|रुपया|रूपया|क्यू\s*आर|क्यूआर|स्लाईस|स्लाइस|ऑनलाईन|ऑनलाइन|स्कॅन/.test(text);
+  if (isUpi) return 'UPI';
+
+  const isCash =
+    /\b(paid|cash|nagad|rokh)\b/i.test(lower) ||
+    /रोख|रोकड|नगद|नकद|पेड|कॅश|कैश/.test(text);
+  if (isCash) return 'CASH';
+
+  return null;
+}
 
 export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewProps) {
   const [inputMode, setInputMode] = useState<InputMode>('voice');
+  const [language, setLanguage] = useState<AgentLanguage>('hi');
+  const languageRef = useRef<AgentLanguage>(language);
+  languageRef.current = language;
   const [handsFree, setHandsFree] = useState(true);
   const [textInput, setTextInput] = useState('');
   const [selectedScenario, setSelectedScenario] = useState(0);
@@ -69,6 +115,7 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
 
   const { isListening, isSpeaking, transcript, startListening, stopListening, speak } = useVoiceEngine({
     handsFree,
+    language,
     onFinalTranscript: useCallback((finalText: string) => {
       executeCommandRef.current(finalText);
     }, []),
@@ -112,10 +159,22 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
         if (paymentMode === 'UPI') {
           setShowPaymentModal(true);
           setBillStage('IDLE');
-          speak(`Slice UPI QR ready hai. Total ${grandTotal} rupaye.`);
+          const lang = languageRef.current;
+          const upiMsg =
+            lang === 'en'
+              ? `Slice UPI QR is ready. Total ${grandTotal} rupees.`
+              : lang === 'mr'
+                ? `Slice UPI QR तयार आहे. एकूण ${grandTotal} रुपये.`
+                : `Slice UPI QR ready hai. Total ${grandTotal} rupaye.`;
+          speak(upiMsg);
         } else {
-          const modeText = paymentMode === 'CASH' ? 'PAID mark' : 'Khata mein add';
-          const msg = `Bill ${bill.billNumber} ${modeText} ho gaya hai. Total ${grandTotal} rupaye.`;
+          const lang = languageRef.current;
+          const msg =
+            lang === 'en'
+              ? `Order ${bill.billNumber} marked as ${paymentMode === 'CASH' ? 'PAID' : 'Credit'}. Total ${grandTotal} rupees.`
+              : lang === 'mr'
+                ? `ऑर्डर ${bill.billNumber} ${paymentMode === 'CASH' ? 'PAID' : 'उधार'} म्हणून नोंदवली आहे. एकूण ${grandTotal} रुपये.`
+                : `Bill ${bill.billNumber} ${paymentMode === 'CASH' ? 'PAID mark' : 'Khata mein add'} ho gaya hai. Total ${grandTotal} rupaye.`;
           setTtsReply(msg);
           speak(msg);
           setCart([]);
@@ -140,25 +199,13 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
     async (command: string) => {
       if (!command.trim()) return;
 
-      // Fast-path when Vakya just asked "Ok, bill final ho gaya hai. Payment mode batao."
+      // Fast-path when Vakya just asked for payment mode
       if (awaitingPaymentRef.current) {
-        const lowerCmd = command.toLowerCase();
-        if (/\b(upi|qr|slice)\b/i.test(lowerCmd)) {
+        const fastMode = detectPaymentModeFromText(command);
+        if (fastMode) {
           setAwaitingPaymentMode(false);
           setBillStage('IDLE');
-          await handleCheckoutRef.current('UPI');
-          return;
-        }
-        if (/\b(paid|cash|nagad)\b/i.test(lowerCmd)) {
-          setAwaitingPaymentMode(false);
-          setBillStage('IDLE');
-          await handleCheckoutRef.current('CASH');
-          return;
-        }
-        if (/\b(khata|udhaar)\b/i.test(lowerCmd) || lowerCmd.includes('in khata')) {
-          setAwaitingPaymentMode(false);
-          setBillStage('IDLE');
-          await handleCheckoutRef.current('KHATA');
+          await handleCheckoutRef.current(fastMode);
           return;
         }
       }
@@ -181,6 +228,7 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
             currentCart: cartRef.current,
             customerStep,
             pendingCustomerName: customerRef.current.customerName || undefined,
+            language: languageRef.current,
           }),
         });
         const data: AgentResponse = await res.json();
@@ -276,18 +324,13 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
             return merged;
           });
         } else if (data.intent === 'CHECKOUT_BILL') {
+          const detectedFromSpeech = detectPaymentModeFromText(command);
           const rawMode = (data.paymentMode || '').toUpperCase();
-          const lowerCmd = command.toLowerCase();
           const mode: 'UPI' | 'CASH' | 'KHATA' | null =
-            rawMode === 'UPI' || rawMode === 'CASH' || rawMode === 'KHATA'
+            detectedFromSpeech ||
+            (rawMode === 'UPI' || rawMode === 'CASH' || rawMode === 'KHATA'
               ? (rawMode as 'UPI' | 'CASH' | 'KHATA')
-              : /\b(upi|qr|slice)\b/i.test(lowerCmd)
-                ? 'UPI'
-                : /\b(paid|cash|nagad)\b/i.test(lowerCmd)
-                  ? 'CASH'
-                  : /\b(khata|udhaar)\b/i.test(lowerCmd)
-                    ? 'KHATA'
-                    : null;
+              : null);
           if (mode) {
             await handleCheckoutRef.current(mode);
           }
@@ -462,19 +505,41 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
             ))}
           </div>
 
-          {inputMode === 'voice' && (
-            <button
-              onClick={() => setHandsFree(h => !h)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-[12px] font-semibold border transition-colors ${
-                handsFree
-                  ? 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]'
-                  : 'bg-white text-[#4B5563] border-[#E5E7EB]'
-              }`}
-            >
-              <Radio size={13} />
-              Hands-Free Auto: {handsFree ? 'ON' : 'OFF'}
-            </button>
-          )}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Multilingual Voice & Agent Selector */}
+            <div className="inline-flex items-center rounded-[3px] border border-[#E5E7EB] bg-[#F9FAFB] p-0.5">
+              <span className="inline-flex items-center gap-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <Languages size={12} />
+              </span>
+              {LANGUAGE_OPTIONS.map(opt => (
+                <button
+                  key={opt.id}
+                  onClick={() => setLanguage(opt.id)}
+                  className={`px-2.5 py-1 rounded-[2px] text-[12px] font-semibold transition-colors ${
+                    language === opt.id
+                      ? 'bg-[#0A0A0A] text-white'
+                      : 'text-[#4B5563] hover:text-[#0A0A0A]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {inputMode === 'voice' && (
+              <button
+                onClick={() => setHandsFree(h => !h)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-[12px] font-semibold border transition-colors ${
+                  handsFree
+                    ? 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]'
+                    : 'bg-white text-[#4B5563] border-[#E5E7EB]'
+                }`}
+              >
+                <Radio size={13} />
+                Hands-Free Auto: {handsFree ? 'ON' : 'OFF'}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Voice Mode */}
@@ -487,7 +552,12 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
                 } else {
                   if (billStage === 'IDLE' && !customerName && cart.length === 0) {
                     setBillStage('AWAITING_CUSTOMER_NAME');
-                    const greet = 'Namaste! Customer ka naam bataiye.';
+                    const greet =
+                      language === 'en'
+                        ? 'Hello! Please tell me the buyer name.'
+                        : language === 'mr'
+                          ? 'नमस्कार! कृपया खरेदीदाराचे नाव सांगा.'
+                          : 'Namaste! Buyer ka naam bataiye.';
                     setTtsReply(greet);
                     startListening();
                     speak(greet);
@@ -510,10 +580,22 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
               <span className={transcript ? 'text-[#0A0A0A]' : 'text-[#6B7280]'}>
                 {transcript ||
                   (isSpeaking
-                    ? 'Vakya bol raha hai...'
+                    ? language === 'en'
+                      ? 'Vakya is speaking...'
+                      : language === 'mr'
+                        ? 'वाक्य बोलत आहे...'
+                        : 'Vakya bol raha hai...'
                     : isListening
-                      ? 'Bolna shuru karein — items apne aap add honge...'
-                      : 'Ek baar "Start Autonomous Mic" dabayein, phir bina click kiye bolte rahein')}
+                      ? language === 'en'
+                        ? 'Listening — speak produce order in English, Hindi, or Marathi...'
+                        : language === 'mr'
+                          ? 'ऐकत आहे — मराठीत ऑर्डर बोला...'
+                          : 'Bolna shuru karein — items apne aap add honge...'
+                      : language === 'en'
+                        ? 'Click "Start Autonomous Mic" once, then speak hands-free'
+                        : language === 'mr'
+                          ? 'एकदा "Start Autonomous Mic" दाबा आणि हात न लावता बोला'
+                          : 'Ek baar "Start Autonomous Mic" dabayein, phir bina click kiye bolte rahein')}
               </span>
               {isListening && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#DC2626]">
@@ -538,7 +620,7 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
         {inputMode === 'quick' && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
-              {TEST_SCENARIOS.map((scenario, idx) => (
+              {SCENARIOS_BY_LANG[language].map((scenario, idx) => (
                 <button
                   key={idx}
                   onClick={() => setSelectedScenario(idx)}
@@ -553,7 +635,7 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
               ))}
             </div>
             <button
-              onClick={() => executeCommand(TEST_SCENARIOS[selectedScenario])}
+              onClick={() => executeCommand(SCENARIOS_BY_LANG[language][selectedScenario])}
               disabled={isProcessing}
               className="bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
             >
