@@ -63,6 +63,7 @@ export interface AgentResponse {
     | 'REMOVE_ITEM'
     | 'CLEAR_CART'
     | 'ATTACH_CUSTOMER'
+    | 'ASK_PAYMENT_MODE'
     | 'CHECKOUT_BILL'
     | 'SWAP_SUBSTITUTE'
     | 'LOG_EXPENSE'

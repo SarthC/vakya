@@ -63,7 +63,7 @@ async function findOrCreateCustomer(customerName: string | null, customerPhone: 
 
 router.post('/command', async (req: Request, res: Response) => {
   try {
-    const { transcript, currentCart, paymentMode } = req.body;
+    const { transcript, currentCart, paymentMode, expectingCustomer } = req.body;
 
     if (!transcript) {
       return res.status(400).json({ error: 'Transcript is required' });
@@ -78,7 +78,34 @@ router.post('/command', async (req: Request, res: Response) => {
     }
 
     // Process through Gemma agent
-    const agentResponse = await processCommand(transcript, currentCart, products);
+    let agentResponse = await processCommand(transcript, currentCart, products);
+
+    // If expecting customer details and user gave a plain name/phone (e.g. "Ramesh" or "Amit 9876543210")
+    if (
+      expectingCustomer &&
+      agentResponse.intent === 'STORE_QUERY' &&
+      agentResponse.items.length === 0
+    ) {
+      const phoneMatch = transcript.match(/\b(\d{10})\b/);
+      const cleanedName = transcript
+        .replace(/\b\d{10}\b/g, '')
+        .replace(/\b(mera|naam|customer|name|hai|phone|number)\b/gi, '')
+        .trim();
+
+      if (cleanedName || phoneMatch) {
+        agentResponse = {
+          ...agentResponse,
+          intent: 'ATTACH_CUSTOMER',
+          customerName: cleanedName
+            ? cleanedName
+                .split(/\s+/)
+                .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+                .join(' ')
+            : null,
+          customerPhone: phoneMatch ? phoneMatch[1] : null,
+        };
+      }
+    }
 
     // 1. ATTACH_CUSTOMER: find or auto-create customer and report Khata status
     if (agentResponse.intent === 'ATTACH_CUSTOMER') {
@@ -96,10 +123,10 @@ router.post('/command', async (req: Request, res: Response) => {
 
       const khataBalance = customer.khataBalance || 0;
       const ttsReply = created
-        ? `Naya customer ${customer.name} add kar diya hai. Purana koi khata nahi hai.`
+        ? `Naya customer ${customer.name} add ho gaya hai, koi purana khata nahi hai. Ab products batayein.`
         : khataBalance > 0
-          ? `${customer.name} mil gaye. Inka ${khataBalance} rupaye purana khata baaki hai.`
-          : `${customer.name} mil gaye. Inka koi khata baaki nahi hai, sab clear hai.`;
+          ? `${customer.name} mil gaye, inka ${khataBalance} rupaye purana khata baaki hai. Ab products batayein.`
+          : `${customer.name} mil gaye, koi purana khata baaki nahi hai. Ab products batayein.`;
 
       return res.json({
         ...agentResponse,

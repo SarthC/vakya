@@ -33,6 +33,12 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
   const [customerPhone, setCustomerPhone] = useState('');
   const [currentBill, setCurrentBill] = useState<Bill | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [awaitingPaymentMode, setAwaitingPaymentMode] = useState(false);
+  const awaitingPaymentRef = useRef(false);
+  awaitingPaymentRef.current = awaitingPaymentMode;
+  const [billStage, setBillStage] = useState<'IDLE' | 'AWAITING_CUSTOMER' | 'ADDING_PRODUCTS' | 'AWAITING_PAYMENT_MODE'>('IDLE');
+  const billStageRef = useRef(billStage);
+  billStageRef.current = billStage;
 
   // Manual quick-add fallback state
   const [catalog, setCatalog] = useState<Product[]>([]);
@@ -102,14 +108,15 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
           setShowPaymentModal(true);
           speak(`Slice UPI QR ready hai. Total ${grandTotal} rupaye.`);
         } else {
-          const modeText = paymentMode === 'CASH' ? 'Cash se' : 'Khata mein';
-          const msg = `Bill ${bill.billNumber} ${modeText} confirm ho gaya. Total ${grandTotal} rupaye.`;
+          const modeText = paymentMode === 'CASH' ? 'PAID mark' : 'Khata mein add';
+          const msg = `Bill ${bill.billNumber} ${modeText} ho gaya hai. Total ${grandTotal} rupaye.`;
           setTtsReply(msg);
           speak(msg);
           setCart([]);
           setCustomerName('');
           setCustomerPhone('');
           setPreviousKhata(0);
+          setBillStage('IDLE');
           onRefresh();
         }
       } catch {
@@ -126,20 +133,70 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
   const executeCommand = useCallback(
     async (command: string) => {
       if (!command.trim()) return;
+
+      // Fast-path when Vakya just asked "Ok, bill final ho gaya hai. Payment mode batao."
+      if (awaitingPaymentRef.current) {
+        const lowerCmd = command.toLowerCase();
+        if (/\b(upi|qr|slice)\b/i.test(lowerCmd)) {
+          setAwaitingPaymentMode(false);
+          setBillStage('IDLE');
+          await handleCheckoutRef.current('UPI');
+          return;
+        }
+        if (/\b(paid|cash|nagad)\b/i.test(lowerCmd)) {
+          setAwaitingPaymentMode(false);
+          setBillStage('IDLE');
+          await handleCheckoutRef.current('CASH');
+          return;
+        }
+        if (/\b(khata|udhaar)\b/i.test(lowerCmd) || lowerCmd.includes('in khata')) {
+          setAwaitingPaymentMode(false);
+          setBillStage('IDLE');
+          await handleCheckoutRef.current('KHATA');
+          return;
+        }
+      }
+
       setIsProcessing(true);
 
       try {
         const res = await fetch('/api/agent/command', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ transcript: command, currentCart: cartRef.current }),
+          body: JSON.stringify({
+            transcript: command,
+            currentCart: cartRef.current,
+            expectingCustomer: billStageRef.current === 'AWAITING_CUSTOMER',
+          }),
         });
         const data: AgentResponse = await res.json();
 
+        if (data.intent === 'ASK_PAYMENT_MODE') {
+          const validItems = cartRef.current.filter(i => i.qty > 0);
+          if (validItems.length === 0) {
+            const emptyMsg = 'Cart khaali hai. Pehle items add karein.';
+            setTtsReply(emptyMsg);
+            speak(emptyMsg);
+          } else {
+            setAwaitingPaymentMode(true);
+            setBillStage('AWAITING_PAYMENT_MODE');
+            const askMsg = data.ttsReply || 'Ok, bill final ho gaya hai. Payment mode batao.';
+            setTtsReply(askMsg);
+            speak(askMsg);
+          }
+          return;
+        }
+
+        setAwaitingPaymentMode(false);
         setTtsReply(data.ttsReply);
         speak(data.ttsReply);
 
-        if (data.customerName) setCustomerName(data.customerName);
+        if (data.customerName) {
+          setCustomerName(data.customerName);
+          if (billStageRef.current === 'AWAITING_CUSTOMER' || billStageRef.current === 'IDLE') {
+            setBillStage('ADDING_PRODUCTS');
+          }
+        }
         if (data.customerPhone) setCustomerPhone(data.customerPhone);
         if (typeof data.previousKhata === 'number') setPreviousKhata(data.previousKhata);
 
@@ -148,6 +205,7 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
           setCustomerName('');
           setCustomerPhone('');
           setPreviousKhata(0);
+          setBillStage('AWAITING_CUSTOMER');
         } else if (data.intent === 'REMOVE_ITEM') {
           setCart(prev => {
             if (data.removeSku) {
@@ -360,7 +418,21 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
         {inputMode === 'voice' && (
           <div className="flex items-center gap-3">
             <button
-              onClick={isListening ? stopListening : startListening}
+              onClick={() => {
+                if (isListening) {
+                  stopListening();
+                } else {
+                  if (!customerName && cart.length === 0) {
+                    setBillStage('AWAITING_CUSTOMER');
+                    const greet = 'Namaste! Customer ka naam ya phone number batayein.';
+                    setTtsReply(greet);
+                    startListening();
+                    speak(greet);
+                  } else {
+                    startListening();
+                  }
+                }
+              }}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
                 isListening
                   ? 'bg-[#0A0A0A] text-white'
@@ -642,6 +714,7 @@ export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewPro
       <PaymentModal
         bill={currentBill}
         isOpen={showPaymentModal}
+        onStatusUpdated={onRefresh}
         onClose={() => {
           setShowPaymentModal(false);
           setCurrentBill(null);

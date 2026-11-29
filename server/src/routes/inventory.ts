@@ -1,8 +1,44 @@
 import { Router, Request, Response } from 'express';
+import { spawn } from 'child_process';
+import path from 'path';
 import Product from '../models/Product';
+import Bill from '../models/Bill';
 import { isMongoConnected, readStore, writeStore } from '../config/db';
 
 const router = Router();
+
+function runPythonForecast(payload: any): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const scriptPath = path.resolve(__dirname, '../../ml/demand_predictor.py');
+    const pythonBin = process.platform === 'win32' ? 'python' : 'python3';
+    const proc = spawn(pythonBin, [scriptPath]);
+
+    let stdout = '';
+    let stderr = '';
+
+    proc.stdout.on('data', chunk => {
+      stdout += chunk.toString();
+    });
+    proc.stderr.on('data', chunk => {
+      stderr += chunk.toString();
+    });
+    proc.on('error', err => reject(err));
+    proc.on('close', code => {
+      if (code !== 0) {
+        reject(new Error(stderr || `Python exited with code ${code}`));
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch (e: any) {
+        reject(new Error(`Failed to parse Python output: ${e.message}`));
+      }
+    });
+
+    proc.stdin.write(JSON.stringify(payload));
+    proc.stdin.end();
+  });
+}
 
 // GET /api/inventory
 router.get('/', async (_req: Request, res: Response) => {
@@ -15,6 +51,36 @@ router.get('/', async (_req: Request, res: Response) => {
     }
     return res.json(products);
   } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/inventory/demand-forecast
+router.get('/demand-forecast', async (_req: Request, res: Response) => {
+  try {
+    let products: any[];
+    let bills: any[];
+
+    if (isMongoConnected()) {
+      products = await Product.find().lean();
+      bills = await Bill.find().sort({ createdAt: -1 }).limit(200).lean();
+    } else {
+      const store = readStore();
+      products = store.products;
+      bills = store.bills;
+    }
+
+    const now = new Date();
+    const forecast = await runPythonForecast({
+      products,
+      bills,
+      currentHour: now.getHours(),
+      dayOfWeek: now.getDay() === 0 ? 6 : now.getDay() - 1,
+    });
+
+    return res.json(forecast);
+  } catch (err: any) {
+    console.error('Demand forecast error:', err);
     return res.status(500).json({ error: err.message });
   }
 });

@@ -9,9 +9,10 @@ interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onPaymentVerified: () => void;
+  onStatusUpdated?: () => void;
 }
 
-export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified }: PaymentModalProps) {
+export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified, onStatusUpdated }: PaymentModalProps) {
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
   const [utr, setUtr] = useState('');
@@ -19,9 +20,17 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified 
   const { status, utrNumber } = usePaymentPoll(isOpen && bill?._id ? bill._id : null);
 
   useEffect(() => {
+    if (!isOpen) {
+      setVerified(false);
+      setUtr('');
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     if (status === 'PAID' && utrNumber) {
       setVerified(true);
       setUtr(utrNumber);
+      onStatusUpdated?.();
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance('Payment verify ho gaya hai. Dhanyavaad.');
@@ -29,7 +38,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified 
         window.speechSynthesis.speak(u);
       }
     }
-  }, [status, utrNumber]);
+  }, [status, utrNumber, onStatusUpdated]);
 
   if (!isOpen || !bill) return null;
 
@@ -41,6 +50,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified 
       if (data.verified) {
         setVerified(true);
         setUtr(data.utrNumber);
+        onStatusUpdated?.();
       }
     } catch {}
     setVerifying(false);
@@ -53,6 +63,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified 
       if (data.verified) {
         setVerified(true);
         setUtr(data.utrNumber);
+        onStatusUpdated?.();
       }
     } catch {}
   };

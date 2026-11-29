@@ -5,6 +5,7 @@ export type AgentIntent =
   | 'REMOVE_ITEM'
   | 'CLEAR_CART'
   | 'ATTACH_CUSTOMER'
+  | 'ASK_PAYMENT_MODE'
   | 'CHECKOUT_BILL'
   | 'SWAP_SUBSTITUTE'
   | 'LOG_EXPENSE'
@@ -71,7 +72,8 @@ Intent Rules:
 2. "REMOVE_ITEM": Shopkeeper says an item was wrong or wants to remove/cancel it (e.g. "galat hai", "sugar hatao", "cancel last item", "remove maggi"). Set removeSku or removeLast=true.
 3. "CLEAR_CART": Shopkeeper wants to cancel/reset the whole cart ("naya bill", "cart clear karo", "sab hatao").
 4. "ATTACH_CUSTOMER": Shopkeeper gives a customer name or phone for the bill (e.g. "Ramesh ke naam pe bill", "customer Priya 9876543210", "bill Amit ka hai").
-5. "CHECKOUT_BILL": Shopkeeper wants to complete/pay the bill ("UPI QR dikhao", "Slice QR banao", "cash mila", "khata mein daal do"). Set paymentMode to "UPI", "CASH", or "KHATA".
+5. "ASK_PAYMENT_MODE": Shopkeeper/customer says "bill final krdo", "bill final kar do", "payment lo", "payment lena hai", or "checkout" WITHOUT specifying UPI, Cash/Paid, or Khata. Set ttsReply to "Ok, bill final ho gaya hai. Payment mode batao.".
+6. "CHECKOUT_BILL": Shopkeeper/customer specifies payment mode ("UPI", "Slice", "QR", "paid", "cash", "nagad", "khata", "in khata"). Set paymentMode to "UPI", "CASH" (for paid/cash), or "KHATA".
 6. "SWAP_SUBSTITUTE": Shopkeeper confirms swapping an out-of-stock item with its substitute ("haan nutralite add kar do").
 7. "LOG_EXPENSE": Shopkeeper logs a shop expense.
 8. "KHATA_PAYMENT": Customer pays back old khata dues.
@@ -83,7 +85,7 @@ In "ttsReply" (<= 25 words, natural Hinglish), NEVER write compact abbreviations
 
 Respond ONLY with valid JSON (no markdown, no backticks):
 {
-  "intent": "CREATE_BILL" | "REMOVE_ITEM" | "CLEAR_CART" | "ATTACH_CUSTOMER" | "CHECKOUT_BILL" | "SWAP_SUBSTITUTE" | "LOG_EXPENSE" | "KHATA_PAYMENT" | "RESTOCK_ITEM" | "STORE_QUERY",
+  "intent": "CREATE_BILL" | "REMOVE_ITEM" | "CLEAR_CART" | "ATTACH_CUSTOMER" | "ASK_PAYMENT_MODE" | "CHECKOUT_BILL" | "SWAP_SUBSTITUTE" | "LOG_EXPENSE" | "KHATA_PAYMENT" | "RESTOCK_ITEM" | "STORE_QUERY",
   "customerName": string | null,
   "customerPhone": string | null,
   "paymentMode": "UPI" | "CASH" | "KHATA" | null,
@@ -208,10 +210,10 @@ function parseFallback(transcript: string, catalog: any[], currentCart: any[] = 
     };
   }
 
-  // 3. Checkout bill via voice
+  // 3. Checkout / Payment mode via voice
   if (
-    (lower.includes('upi') || lower.includes('qr') || lower.includes('slice')) &&
-    (lower.includes('dikhao') || lower.includes('banao') || lower.includes('generate') || lower.includes('pay') || lower.includes('bill'))
+    /\b(upi|qr|slice)\b/i.test(lower) &&
+    !lower.includes('khata')
   ) {
     return {
       intent: 'CHECKOUT_BILL',
@@ -220,20 +222,47 @@ function parseFallback(transcript: string, catalog: any[], currentCart: any[] = 
       ttsReply: 'Slice UPI QR code dikha raha hoon. Payment scan karein.',
     };
   }
-  if (lower.includes('cash mila') || lower.includes('cash paid') || lower.includes('cash mein') || lower.includes('nagad')) {
+  if (
+    /\b(cash|nagad|paid)\b/i.test(lower) ||
+    lower.includes('cash mila') ||
+    lower.includes('cash paid')
+  ) {
     return {
       intent: 'CHECKOUT_BILL',
       customerName: null, customerPhone: null, paymentMode: 'CASH',
       items: [], expense: null, khataPayment: null, restock: null,
-      ttsReply: 'Cash payment confirm kar raha hoon.',
+      ttsReply: 'Bill paid mark kar diya hai.',
     };
   }
-  if (lower.includes('khata mein') || lower.includes('udhaar') || lower.includes('add to khata')) {
+  if (
+    lower.includes('khata mein') ||
+    lower.includes('in khata') ||
+    lower.includes('udhaar') ||
+    lower.includes('add to khata') ||
+    lower === 'khata'
+  ) {
     return {
       intent: 'CHECKOUT_BILL',
       customerName: null, customerPhone: null, paymentMode: 'KHATA',
       items: [], expense: null, khataPayment: null, restock: null,
-      ttsReply: 'Bill khata mein add kar raha hoon.',
+      ttsReply: 'Bill khata mein add kar diya hai.',
+    };
+  }
+  if (
+    lower.includes('bill final') ||
+    lower.includes('final krdo') ||
+    lower.includes('final kar do') ||
+    lower.includes('final karo') ||
+    lower.includes('payment lo') ||
+    lower.includes('payment lena') ||
+    lower.includes('checkout') ||
+    lower.includes('paise lo')
+  ) {
+    return {
+      intent: 'ASK_PAYMENT_MODE',
+      customerName: null, customerPhone: null, paymentMode: null,
+      items: [], expense: null, khataPayment: null, restock: null,
+      ttsReply: 'Ok, bill final ho gaya hai. Payment mode batao.',
     };
   }
 

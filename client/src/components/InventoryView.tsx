@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Package, X } from 'lucide-react';
+import { Plus, Package, X, TrendingUp, Clock, RefreshCw } from 'lucide-react';
 import PageHeader from './PageHeader';
 import type { Product } from '../types/vakya';
 
@@ -7,8 +7,49 @@ interface InventoryViewProps {
   onRefresh: () => void;
 }
 
+interface TimeSlotSummary {
+  slotId: number;
+  name: string;
+  short: string;
+  isCurrent: boolean;
+  totalPredictedUnits: number;
+  topProducts: Array<{ sku: string; name: string; category: string; qty: number }>;
+}
+
+interface ProductForecast {
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  currentStock: number;
+  currentSlotQty: number;
+  predictedDailyQty: number;
+  peakTimeSlot: string;
+  peakSlotShort: string;
+  peakMultiplier: number;
+  daysUntilStockout: number;
+  recommendedReorderQty: number;
+  urgency: 'CRITICAL' | 'HIGH' | 'NORMAL';
+  slotBreakdown: Record<string, number>;
+}
+
+interface DemandForecastResponse {
+  modelInfo: {
+    algorithm: string;
+    trainingSamples: number;
+    r2Score: number;
+    currentSlot: string;
+    generatedAt: string;
+  };
+  timeSlotSummary: TimeSlotSummary[];
+  predictions: ProductForecast[];
+}
+
 export default function InventoryView({ onRefresh }: InventoryViewProps) {
+  const [subTab, setSubTab] = useState<'stock' | 'forecast'>('stock');
   const [products, setProducts] = useState<Product[]>([]);
+  const [forecast, setForecast] = useState<DemandForecastResponse | null>(null);
+  const [loadingForecast, setLoadingForecast] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [restockSku, setRestockSku] = useState<string | null>(null);
   const [restockQty, setRestockQty] = useState('');
@@ -21,7 +62,38 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
     } catch {}
   };
 
+  const loadForecast = async () => {
+    setLoadingForecast(true);
+    try {
+      const res = await fetch('/api/inventory/demand-forecast');
+      if (res.ok) {
+        setForecast(await res.json());
+      }
+    } catch {}
+    setLoadingForecast(false);
+  };
+
   useEffect(() => { loadProducts(); }, []);
+
+  useEffect(() => {
+    if (subTab === 'forecast' && !forecast) {
+      loadForecast();
+    }
+  }, [subTab, forecast]);
+
+  const handleQuickReorder = async (sku: string, qty: number) => {
+    if (qty <= 0) return;
+    try {
+      await fetch(`/api/inventory/${sku}/restock`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ addQty: qty }),
+      });
+      await loadProducts();
+      await loadForecast();
+      onRefresh();
+    } catch {}
+  };
 
   const handleAddProduct = async () => {
     try {
@@ -62,15 +134,155 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <PageHeader eyebrow="INVENTORY PARTITION VIEW" title="Stock Explorer" subtitle="Browse, restock, and manage your store inventory with real-time stock levels." />
+      <PageHeader eyebrow="INVENTORY PARTITION VIEW" title="Stock Explorer" subtitle="Browse, restock, and predict time-of-day product demand using Python ML." />
 
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-[13px] text-[#6B7280]">{products.length} products</p>
-        <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
-          <Plus size={14} /> Add Product
-        </button>
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex gap-2">
+          <button
+            onClick={() => setSubTab('stock')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
+              subTab === 'stock'
+                ? 'bg-[#DC2626] text-white'
+                : 'bg-white text-[#111827] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
+            }`}
+          >
+            <Package size={14} /> Stock Explorer ({products.length})
+          </button>
+          <button
+            onClick={() => setSubTab('forecast')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
+              subTab === 'forecast'
+                ? 'bg-[#DC2626] text-white'
+                : 'bg-white text-[#111827] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
+            }`}
+          >
+            <TrendingUp size={14} /> Demand Forecast (Python ML)
+          </button>
+        </div>
+
+        {subTab === 'stock' ? (
+          <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
+            <Plus size={14} /> Add Product
+          </button>
+        ) : (
+          <button onClick={loadForecast} disabled={loadingForecast} className="bg-[#0A0A0A] hover:bg-[#1F2937] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
+            <RefreshCw size={14} className={loadingForecast ? 'animate-spin' : ''} /> Re-run Python Model
+          </button>
+        )}
       </div>
 
+      {subTab === 'forecast' ? (
+        <div className="space-y-6">
+          {loadingForecast && !forecast ? (
+            <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-12 flex flex-col items-center justify-center gap-3">
+              <div className="w-8 h-8 rounded-full border-2 border-[#E5E7EB] border-t-[#DC2626] animate-spin" />
+              <p className="text-[13px] text-[#6B7280]">Running scikit-learn RandomForestRegressor on store history...</p>
+            </div>
+          ) : forecast ? (
+            <>
+              {/* Model Telemetry Bar */}
+              <div className="rounded-[4px] border border-[#E5E7EB] bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-6 text-[13px]">
+                  <span><strong className="text-[#0A0A0A]">Model:</strong> <span className="text-[#4B5563]">{forecast.modelInfo.algorithm}</span></span>
+                  <span><strong className="text-[#0A0A0A]">R² Score:</strong> <span className="text-[#166534] font-semibold">{forecast.modelInfo.r2Score}</span></span>
+                  <span><strong className="text-[#0A0A0A]">Training Samples:</strong> <span className="text-[#4B5563]">{forecast.modelInfo.trainingSamples}</span></span>
+                </div>
+                <span className="bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] text-[12px] font-semibold px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1.5">
+                  <Clock size={12} /> Active Slot: {forecast.modelInfo.currentSlot}
+                </span>
+              </div>
+
+              {/* 4 Time-of-Day Peak Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                {forecast.timeSlotSummary.map(slot => (
+                  <div
+                    key={slot.slotId}
+                    className={`rounded-[4px] bg-white p-4 border ${
+                      slot.isCurrent ? 'border-[#DC2626]' : 'border-[#E5E7EB]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-[11px] uppercase tracking-[0.06em] font-bold text-[#64748B]">{slot.name}</p>
+                      {slot.isCurrent && (
+                        <span className="bg-[#DC2626] text-white text-[10px] font-bold px-2 py-0.5 rounded-[3px]">NOW</span>
+                      )}
+                    </div>
+                    <p className="text-[22px] font-bold text-[#0A0A0A] mb-3">{slot.totalPredictedUnits} <span className="text-[12px] font-normal text-[#6B7280]">units est.</span></p>
+                    <div className="space-y-1.5 border-t border-[#E5E7EB] pt-2.5">
+                      <p className="text-[10px] uppercase tracking-[0.06em] text-[#64748B] font-semibold">TOP SURGING ITEMS</p>
+                      {slot.topProducts.map(tp => (
+                        <div key={tp.sku} className="flex items-center justify-between text-[12px]">
+                          <span className="text-[#0A0A0A] truncate pr-2">{tp.name}</span>
+                          <span className="font-semibold text-[#DC2626] shrink-0">{tp.qty}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Product Demand & Reorder Table */}
+              <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
+                      {['PRODUCT', 'STOCK', 'PEAK DEMAND TIME', 'DAILY EST.', 'STOCKOUT IN', 'URGENCY', 'ACTION'].map(h => (
+                        <th key={h} className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {forecast.predictions.map(item => (
+                      <tr key={item.sku} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-3">
+                          <div className="text-[14px] font-medium text-[#0A0A0A]">{item.name}</div>
+                          <div className="text-[11px] text-[#6B7280]">{item.category}</div>
+                        </td>
+                        <td className="px-4 py-3 text-[14px] font-semibold text-[#0A0A0A]">
+                          {item.currentStock} {item.unit}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="text-[13px] font-medium text-[#0A0A0A]">{item.peakTimeSlot}</div>
+                          <div className="text-[11px] text-[#DC2626] font-semibold">{item.peakMultiplier}x surge vs avg</div>
+                        </td>
+                        <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">
+                          {item.predictedDailyQty} {item.unit}/day
+                        </td>
+                        <td className="px-4 py-3 text-[13px] text-[#4B5563]">
+                          {item.daysUntilStockout} days
+                        </td>
+                        <td className="px-4 py-3">
+                          {item.urgency === 'CRITICAL' && (
+                            <span className="bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] text-[11px] font-semibold px-2.5 py-1 rounded-[3px]">CRITICAL</span>
+                          )}
+                          {item.urgency === 'HIGH' && (
+                            <span className="bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold px-2.5 py-1 rounded-[3px]">HIGH</span>
+                          )}
+                          {item.urgency === 'NORMAL' && (
+                            <span className="bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-[11px] font-semibold px-2.5 py-1 rounded-[3px]">NORMAL</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {item.recommendedReorderQty > 0 ? (
+                            <button
+                              onClick={() => handleQuickReorder(item.sku, item.recommendedReorderQty)}
+                              className="bg-[#0052FF] hover:bg-[#0041CC] text-white text-[12px] font-semibold px-3 py-1.5 rounded-[3px] transition-colors"
+                            >
+                              Restock +{item.recommendedReorderQty}
+                            </button>
+                          ) : (
+                            <span className="text-[12px] text-[#166534] font-medium">Stock OK</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
+        </div>
+      ) : (
       <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
         <table className="w-full">
           <thead>
@@ -100,6 +312,7 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Add Product Modal */}
       {showAddModal && (
