@@ -1,0 +1,80 @@
+import { useState, useEffect } from 'react';
+import PageHeader from './PageHeader';
+import type { Bill } from '../types/vakya';
+
+interface TransactionsViewProps {
+  onRefresh: () => void;
+}
+
+export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
+  const [bills, setBills] = useState<Bill[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await fetch('/api/bills');
+        setBills(await res.json());
+      } catch {}
+    };
+    load();
+  }, []);
+
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) +
+      ' ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const getPaymentBadge = (mode: string) => {
+    switch (mode) {
+      case 'UPI': return <span className="bg-[#DCFCE7] text-[#166534] text-[12px] px-2.5 py-1 rounded-[3px]">UPI</span>;
+      case 'CASH': return <span className="bg-[#F3F4F6] text-[#374151] text-[12px] px-2.5 py-1 rounded-[3px]">CASH</span>;
+      case 'KHATA': return <span className="bg-[#FEF3C7] text-[#92400E] text-[12px] px-2.5 py-1 rounded-[3px]">KHATA</span>;
+      default: return <span className="text-[12px] text-[#6B7280]">{mode}</span>;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'PAID': return <span className="bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-[12px] px-2.5 py-1 rounded-[3px]">PAID</span>;
+      case 'PENDING_PAYMENT': return <span className="bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[12px] px-2.5 py-1 rounded-[3px]">PENDING</span>;
+      case 'KHATA_LOGGED': return <span className="bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] text-[12px] px-2.5 py-1 rounded-[3px]">KHATA</span>;
+      default: return <span className="text-[12px] text-[#6B7280]">{status}</span>;
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-8">
+      <PageHeader eyebrow="TRANSACTION & KHATA DESK" title="Bills & Ledger" subtitle="View all transaction history, payment statuses, and customer billing records." />
+
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
+        <table className="w-full">
+          <thead>
+            <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
+              {['BILL ID', 'CUSTOMER', 'ITEMS', 'AMOUNT (₹)', 'PAYMENT', 'STATUS', 'DATE'].map(h => (
+                <th key={h} className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {bills.length === 0 ? (
+              <tr><td colSpan={7} className="text-center py-12 text-[14px] text-[#6B7280]">No transactions found</td></tr>
+            ) : bills.map(bill => (
+              <tr key={bill._id || bill.billNumber} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+                <td className="px-4 py-3 text-[13px] font-mono text-[#4B5563]">{bill.billNumber}</td>
+                <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">{bill.customerName}</td>
+                <td className="px-4 py-3 text-[13px] text-[#6B7280]">
+                  {bill.items.map(i => `${i.name} × ${i.qty}`).join(', ')}
+                </td>
+                <td className="px-4 py-3 text-[14px] font-semibold text-[#0A0A0A]">₹{bill.grandTotal}</td>
+                <td className="px-4 py-3">{getPaymentBadge(bill.paymentMode)}</td>
+                <td className="px-4 py-3">{getStatusBadge(bill.status)}</td>
+                <td className="px-4 py-3 text-[13px] text-[#6B7280]">{formatDate(bill.createdAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

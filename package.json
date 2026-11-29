@@ -1,0 +1,16 @@
+{
+  "name": "vakya",
+  "version": "1.0.0",
+  "description": "Vakya — Autonomous Voice-First AI Cashier & Store Manager for Indian Retail",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

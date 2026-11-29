@@ -1,0 +1,661 @@
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { Mic, MicOff, Play, Volume2, ArrowRightLeft, ShoppingCart, Send, Plus, Trash2, UserCheck, Radio } from 'lucide-react';
+import PageHeader from './PageHeader';
+import KpiStrip from './KpiStrip';
+import PaymentModal from './PaymentModal';
+import { useVoiceEngine } from '../hooks/useVoiceEngine';
+import type { DashboardSummary, BillItem, Bill, AgentResponse, Product } from '../types/vakya';
+
+interface WorkbenchViewProps {
+  dashboard: DashboardSummary | null;
+  onRefresh: () => void;
+}
+
+type InputMode = 'voice' | 'quick' | 'text';
+
+const TEST_SCENARIOS = [
+  'Ramesh ke liye 2 kilo chini, 3 Maggi, aur 1 Amul butter',
+  'Haan Nutralite butter add kar do',
+  '500 rupaye tempo bhada aur 40 rupaye chai kharch mein likh do',
+  'Aaj ka net profit kitna hua?',
+];
+
+export default function WorkbenchView({ dashboard, onRefresh }: WorkbenchViewProps) {
+  const [inputMode, setInputMode] = useState<InputMode>('voice');
+  const [handsFree, setHandsFree] = useState(true);
+  const [textInput, setTextInput] = useState('');
+  const [selectedScenario, setSelectedScenario] = useState(0);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [ttsReply, setTtsReply] = useState('');
+  const [cart, setCart] = useState<BillItem[]>([]);
+  const [previousKhata, setPreviousKhata] = useState(0);
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [currentBill, setCurrentBill] = useState<Bill | null>(null);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+
+  // Manual quick-add fallback state
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [manualSku, setManualSku] = useState('');
+  const [manualQty, setManualQty] = useState('1');
+
+  useEffect(() => {
+    fetch('/api/inventory')
+      .then(r => r.json())
+      .then((data: Product[]) => {
+        setCatalog(data);
+        if (data.length > 0) setManualSku(data[0].sku);
+      })
+      .catch(() => {});
+  }, []);
+
+  const cartRef = useRef<BillItem[]>([]);
+  cartRef.current = cart;
+
+  const customerRef = useRef({ customerName: '', customerPhone: '', previousKhata: 0 });
+  customerRef.current = { customerName, customerPhone, previousKhata };
+
+  const handleCheckoutRef = useRef<(mode: 'UPI' | 'CASH' | 'KHATA') => Promise<void>>(async () => {});
+
+  const executeCommandRef = useRef<(cmd: string) => Promise<void>>(async () => {});
+
+  const { isListening, isSpeaking, transcript, startListening, stopListening, speak } = useVoiceEngine({
+    handsFree,
+    onFinalTranscript: useCallback((finalText: string) => {
+      executeCommandRef.current(finalText);
+    }, []),
+  });
+
+  const handleCheckout = useCallback(
+    async (paymentMode: 'UPI' | 'CASH' | 'KHATA') => {
+      const activeCart = cartRef.current;
+      const validItems = activeCart.filter(i => i.qty > 0);
+      if (validItems.length === 0) {
+        const msg = 'Cart khaali hai. Pehle items add karein.';
+        setTtsReply(msg);
+        speak(msg);
+        return;
+      }
+
+      const billSubtotal = validItems.reduce((sum, item) => sum + item.total, 0);
+      const prevKhata = customerRef.current.previousKhata || 0;
+      const grandTotal = billSubtotal + prevKhata;
+
+      try {
+        const res = await fetch('/api/bills/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customerName: customerRef.current.customerName || 'Walk-in',
+            customerPhone: customerRef.current.customerPhone || undefined,
+            items: validItems,
+            billSubtotal,
+            previousKhata: prevKhata,
+            grandTotal,
+            paymentMode,
+          }),
+        });
+        const bill: Bill = await res.json();
+        setCurrentBill(bill);
+
+        if (paymentMode === 'UPI') {
+          setShowPaymentModal(true);
+          speak(`Slice UPI QR ready hai. Total ${grandTotal} rupaye.`);
+        } else {
+          const modeText = paymentMode === 'CASH' ? 'Cash se' : 'Khata mein';
+          const msg = `Bill ${bill.billNumber} ${modeText} confirm ho gaya. Total ${grandTotal} rupaye.`;
+          setTtsReply(msg);
+          speak(msg);
+          setCart([]);
+          setCustomerName('');
+          setCustomerPhone('');
+          setPreviousKhata(0);
+          onRefresh();
+        }
+      } catch {
+        const errMsg = 'Checkout mein error aa gaya. Dobara try karein.';
+        setTtsReply(errMsg);
+        speak(errMsg);
+      }
+    },
+    [speak, onRefresh]
+  );
+
+  handleCheckoutRef.current = handleCheckout;
+
+  const executeCommand = useCallback(
+    async (command: string) => {
+      if (!command.trim()) return;
+      setIsProcessing(true);
+
+      try {
+        const res = await fetch('/api/agent/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transcript: command, currentCart: cartRef.current }),
+        });
+        const data: AgentResponse = await res.json();
+
+        setTtsReply(data.ttsReply);
+        speak(data.ttsReply);
+
+        if (data.customerName) setCustomerName(data.customerName);
+        if (data.customerPhone) setCustomerPhone(data.customerPhone);
+        if (typeof data.previousKhata === 'number') setPreviousKhata(data.previousKhata);
+
+        if (data.intent === 'CLEAR_CART') {
+          setCart([]);
+          setCustomerName('');
+          setCustomerPhone('');
+          setPreviousKhata(0);
+        } else if (data.intent === 'REMOVE_ITEM') {
+          setCart(prev => {
+            if (data.removeSku) {
+              return prev.filter(i => i.sku !== data.removeSku);
+            }
+            return prev.slice(0, -1);
+          });
+        } else if (data.intent === 'SWAP_SUBSTITUTE' && data.validatedCart) {
+          setCart(prev => {
+            const withoutOut = prev.filter(pi => pi.stockStatus !== 'OUT_OF_STOCK');
+            const merged = [...withoutOut];
+            for (const ni of data.validatedCart!) {
+              const existingIdx = merged.findIndex(m => m.sku === ni.sku);
+              if (existingIdx !== -1) {
+                const newQty = merged[existingIdx].qty + ni.qty;
+                merged[existingIdx] = {
+                  ...merged[existingIdx],
+                  qty: newQty,
+                  total: newQty * merged[existingIdx].unitPrice,
+                };
+              } else {
+                merged.push(ni);
+              }
+            }
+            return merged;
+          });
+        } else if (data.intent === 'CREATE_BILL' && data.validatedCart) {
+          // Incrementally merge new items into existing cart
+          setCart(prev => {
+            const merged = [...prev];
+            for (const ni of data.validatedCart!) {
+              const existingIdx = merged.findIndex(m => m.sku === ni.sku);
+              if (existingIdx !== -1) {
+                if (ni.stockStatus === 'OUT_OF_STOCK') {
+                  merged[existingIdx] = ni;
+                } else {
+                  const newQty = Math.min(ni.availableQty, merged[existingIdx].qty + ni.qty);
+                  merged[existingIdx] = {
+                    ...ni,
+                    qty: newQty,
+                    total: newQty * ni.unitPrice,
+                    stockStatus: newQty < merged[existingIdx].qty + ni.qty ? 'LOW_STOCK' : ni.stockStatus,
+                  };
+                }
+              } else {
+                merged.push(ni);
+              }
+            }
+            return merged;
+          });
+        } else if (data.intent === 'CHECKOUT_BILL' && data.paymentMode) {
+          await handleCheckoutRef.current(data.paymentMode);
+        } else if (data.intent === 'LOG_EXPENSE' && data.expense) {
+          await fetch('/api/expenses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data.expense),
+          });
+          onRefresh();
+        } else if (data.intent === 'KHATA_PAYMENT' && data.khataPayment) {
+          const custRes = await fetch('/api/customers');
+          const customers = await custRes.json();
+          const cust = customers.find((c: any) =>
+            c.name.toLowerCase().includes(data.khataPayment!.customerName.toLowerCase())
+          );
+          if (cust) {
+            await fetch(`/api/customers/${cust.phone}/repayment`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ amount: data.khataPayment.amount }),
+            });
+            onRefresh();
+          }
+        } else if (data.intent === 'RESTOCK_ITEM' && data.restock) {
+          await fetch(`/api/inventory/${data.restock.matchedSku}/restock`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ addQty: data.restock.addQty }),
+          });
+          onRefresh();
+        }
+      } catch {
+        const errMsg = 'Server se connect nahi ho paya. Please check connection.';
+        setTtsReply(errMsg);
+        speak(errMsg);
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [speak, onRefresh]
+  );
+
+  executeCommandRef.current = executeCommand;
+
+  const handleManualAdd = () => {
+    const product = catalog.find(p => p.sku === manualSku);
+    const qty = parseFloat(manualQty) || 1;
+    if (!product || qty <= 0) return;
+
+    if (product.stockQty === 0) {
+      const msg = `${product.name} out of stock hai.`;
+      setTtsReply(msg);
+      speak(msg);
+      return;
+    }
+
+    const clampedQty = Math.min(qty, product.stockQty);
+    const status: BillItem['stockStatus'] = clampedQty < qty ? 'LOW_STOCK' : 'OK';
+
+    setCart(prev => {
+      const idx = prev.findIndex(i => i.sku === product.sku);
+      if (idx !== -1) {
+        const updatedQty = Math.min(product.stockQty, prev[idx].qty + clampedQty);
+        const copy = [...prev];
+        copy[idx] = {
+          ...copy[idx],
+          qty: updatedQty,
+          total: updatedQty * product.price,
+          stockStatus: updatedQty < prev[idx].qty + qty ? 'LOW_STOCK' : 'OK',
+        };
+        return copy;
+      }
+      return [
+        ...prev,
+        {
+          sku: product.sku,
+          name: product.name,
+          qty: clampedQty,
+          unit: product.unit,
+          unitPrice: product.price,
+          total: clampedQty * product.price,
+          stockStatus: status,
+          availableQty: product.stockQty,
+        },
+      ];
+    });
+
+    const msg = `${clampedQty} ${product.unit} ${product.name} manually add ho gaya.`;
+    setTtsReply(msg);
+    speak(msg);
+  };
+
+  const handleRemoveRow = (sku: string) => {
+    setCart(prev => prev.filter(i => i.sku !== sku));
+  };
+
+  const handleSwapSubstitute = (substituteSku: string) => {
+    executeCommand(`Haan ${substituteSku} add kar do`);
+  };
+
+  const billSubtotal = cart.reduce((sum, item) => sum + item.total, 0);
+  const grandTotal = billSubtotal + previousKhata;
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-8">
+      <PageHeader
+        eyebrow="AUTONOMOUS COUNTER ENGINE"
+        title="Counter Workbench"
+        subtitle="Speak Hinglish orders hands-free, validate live stock, auto-attach customers, and verify Slice UPI payments."
+      />
+
+      {dashboard && (
+        <KpiStrip
+          todaySales={dashboard.todaySales}
+          todayExpenses={dashboard.todayExpenses}
+          netProfit={dashboard.netProfit}
+          pendingKhata={dashboard.pendingKhata}
+        />
+      )}
+
+      {/* Segmented Input Card */}
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-6 mb-6">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex gap-2">
+            {[
+              { id: 'voice' as const, label: 'Voice Mic' },
+              { id: 'quick' as const, label: 'Quick Test Scenarios' },
+              { id: 'text' as const, label: 'Text Command' },
+            ].map(mode => (
+              <button
+                key={mode.id}
+                onClick={() => setInputMode(mode.id)}
+                className={`px-3.5 py-1.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
+                  inputMode === mode.id
+                    ? 'bg-[#DC2626] text-white'
+                    : 'bg-white text-[#111827] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+
+          {inputMode === 'voice' && (
+            <button
+              onClick={() => setHandsFree(h => !h)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-[12px] font-semibold border transition-colors ${
+                handsFree
+                  ? 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]'
+                  : 'bg-white text-[#4B5563] border-[#E5E7EB]'
+              }`}
+            >
+              <Radio size={13} />
+              Hands-Free Auto: {handsFree ? 'ON' : 'OFF'}
+            </button>
+          )}
+        </div>
+
+        {/* Voice Mode */}
+        {inputMode === 'voice' && (
+          <div className="flex items-center gap-3">
+            <button
+              onClick={isListening ? stopListening : startListening}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
+                isListening
+                  ? 'bg-[#0A0A0A] text-white'
+                  : 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
+              }`}
+            >
+              {isListening ? <MicOff size={15} /> : <Mic size={15} />}
+              {isListening ? 'Stop Counter Mic' : 'Start Autonomous Mic'}
+            </button>
+
+            <div className="flex-1 h-[42px] bg-white border border-[#D1D5DB] rounded-[3px] px-3.5 flex items-center justify-between text-[14px]">
+              <span className={transcript ? 'text-[#0A0A0A]' : 'text-[#6B7280]'}>
+                {transcript ||
+                  (isSpeaking
+                    ? 'Vakya bol raha hai...'
+                    : isListening
+                      ? 'Bolna shuru karein — items apne aap add honge...'
+                      : 'Ek baar "Start Autonomous Mic" dabayein, phir bina click kiye bolte rahein')}
+              </span>
+              {isListening && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#DC2626]">
+                  <span className="w-2 h-2 rounded-full bg-[#DC2626] animate-ping" /> LIVE
+                </span>
+              )}
+            </div>
+
+            {!handsFree && (
+              <button
+                onClick={() => executeCommand(transcript)}
+                disabled={!transcript || isProcessing}
+                className="bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2.5 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Play size={14} /> Execute
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Quick Test Mode */}
+        {inputMode === 'quick' && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              {TEST_SCENARIOS.map((scenario, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setSelectedScenario(idx)}
+                  className={`text-left px-3.5 py-2.5 rounded-[3px] text-[13px] transition-colors ${
+                    selectedScenario === idx
+                      ? 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] font-semibold'
+                      : 'bg-white border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  <span className="text-[11px] text-[#64748B] font-semibold">TEST {idx + 1}:</span> {scenario}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => executeCommand(TEST_SCENARIOS[selectedScenario])}
+              disabled={isProcessing}
+              className="bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Play size={14} /> Run Scenario
+            </button>
+          </div>
+        )}
+
+        {/* Text Mode */}
+        {inputMode === 'text' && (
+          <div className="flex gap-3">
+            <input
+              type="text"
+              value={textInput}
+              onChange={e => setTextInput(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  executeCommand(textInput);
+                  setTextInput('');
+                }
+              }}
+              placeholder="Type Hinglish command... e.g. 'do kilo atta', 'Ramesh ke naam pe bill', 'UPI QR dikhao'"
+              className="flex-1 h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px]"
+            />
+            <button
+              onClick={() => {
+                executeCommand(textInput);
+                setTextInput('');
+              }}
+              disabled={!textInput.trim() || isProcessing}
+              className="bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Send size={14} /> Execute Command
+            </button>
+          </div>
+        )}
+
+        {/* Processing Spinner */}
+        {isProcessing && (
+          <div className="flex items-center gap-3 mt-4 text-[13px] text-[#6B7280]">
+            <div className="w-5 h-5 rounded-full border-2 border-[#E5E7EB] border-t-[#DC2626] animate-spin" />
+            Processing command through Vakya AI...
+          </div>
+        )}
+      </div>
+
+      {/* TTS Reply Banner */}
+      {ttsReply && (
+        <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 mb-6 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.08em] text-[#DC2626] font-bold mb-1">VAKYA SAYS</p>
+            <p className="text-[14px] text-[#0A0A0A]">{ttsReply}</p>
+          </div>
+          <button
+            onClick={() => speak(ttsReply)}
+            className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] p-2 rounded-[3px] transition-colors"
+          >
+            <Volume2 size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* Active Cart + Manual Quick-Fix Bar */}
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] overflow-hidden">
+        <div className="p-4 border-b border-[#E5E7EB] flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-2.5">
+            <ShoppingCart size={16} className="text-[#0A0A0A]" />
+            <h3 className="text-[15px] font-semibold text-[#0A0A0A]">Active Cart</h3>
+            {customerName && (
+              <span className="inline-flex items-center gap-1.5 bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] text-[12px] font-semibold px-2.5 py-0.5 rounded-[3px]">
+                <UserCheck size={12} /> {customerName}
+                {customerPhone ? ` (${customerPhone})` : ''}
+              </span>
+            )}
+          </div>
+
+          {/* Manual Add Fallback */}
+          {catalog.length > 0 && (
+            <div className="flex items-center gap-2">
+              <select
+                value={manualSku}
+                onChange={e => setManualSku(e.target.value)}
+                className="h-[34px] bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 text-[12px] text-[#0A0A0A] focus:border-[#0A0A0A] focus:outline-none"
+              >
+                {catalog.map(p => (
+                  <option key={p.sku} value={p.sku}>
+                    {p.name} (₹{p.price}/{p.unit})
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min="0.25"
+                step="0.25"
+                value={manualQty}
+                onChange={e => setManualQty(e.target.value)}
+                className="w-16 h-[34px] bg-white border border-[#D1D5DB] rounded-[3px] px-2 text-[12px] text-[#0A0A0A] focus:border-[#0A0A0A] focus:outline-none"
+              />
+              <button
+                onClick={handleManualAdd}
+                className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[12px] px-3 h-[34px] rounded-[3px] inline-flex items-center gap-1 transition-colors"
+              >
+                <Plus size={13} /> Manual Add
+              </button>
+            </div>
+          )}
+        </div>
+
+        {cart.length === 0 ? (
+          <div className="p-10 text-center text-[14px] text-[#6B7280]">
+            Cart is empty — speak items like <span className="font-semibold text-[#0A0A0A]">"do kilo atta"</span> or{' '}
+            <span className="font-semibold text-[#0A0A0A]">"Ramesh ke naam pe bill"</span>
+          </div>
+        ) : (
+          <>
+            <table className="w-full">
+              <thead>
+                <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
+                  <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">ITEM</th>
+                  <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">QTY</th>
+                  <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">PRICE</th>
+                  <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">TOTAL</th>
+                  <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">STATUS</th>
+                  <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-right px-4 py-3">REMOVE</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cart.map((item, idx) => (
+                  <tr key={idx} className="border-b border-[#E5E7EB]">
+                    <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">{item.name}</td>
+                    <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">
+                      {item.qty} {item.unit}
+                    </td>
+                    <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">₹{item.unitPrice}</td>
+                    <td className="px-4 py-3 text-[14px] font-semibold text-[#0A0A0A]">₹{item.total}</td>
+                    <td className="px-4 py-3">
+                      {item.stockStatus === 'OK' && (
+                        <span className="bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-[12px] px-2.5 py-1 rounded-[3px]">
+                          OK
+                        </span>
+                      )}
+                      {item.stockStatus === 'LOW_STOCK' && (
+                        <span className="bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[12px] px-2.5 py-1 rounded-[3px]">
+                          LOW STOCK: {item.availableQty} LEFT
+                        </span>
+                      )}
+                      {item.stockStatus === 'OUT_OF_STOCK' && (
+                        <div className="inline-flex items-center gap-2">
+                          <span className="bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] text-[12px] px-2.5 py-1 rounded-[3px]">
+                            OUT OF STOCK
+                          </span>
+                          {item.substituteSku && (
+                            <button
+                              onClick={() => handleSwapSubstitute(item.substituteSku!)}
+                              className="bg-[#0052FF] hover:bg-[#0041CC] text-white text-[12px] px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1 font-medium transition-colors"
+                            >
+                              <ArrowRightLeft size={12} /> Swap → {item.substituteName}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => handleRemoveRow(item.sku)}
+                        className="text-[#6B7280] hover:text-[#DC2626] p-1 rounded-[3px] transition-colors"
+                        title="Remove item"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Totals */}
+            <div className="p-4 border-t border-[#E5E7EB] space-y-2">
+              <div className="flex justify-between text-[14px]">
+                <span className="text-[#6B7280]">Subtotal</span>
+                <span className="font-semibold text-[#0A0A0A]">₹{billSubtotal}</span>
+              </div>
+              {previousKhata > 0 && (
+                <div className="flex justify-between text-[14px]">
+                  <span className="text-[#92400E]">Previous Khata ({customerName})</span>
+                  <span className="font-semibold text-[#92400E]">+ ₹{previousKhata}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-[16px] font-bold border-t border-[#E5E7EB] pt-2">
+                <span>Grand Total</span>
+                <span>₹{grandTotal}</span>
+              </div>
+            </div>
+
+            {/* Checkout Buttons */}
+            <div className="p-4 border-t border-[#E5E7EB] flex gap-3">
+              <button
+                onClick={() => handleCheckout('UPI')}
+                className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] transition-colors"
+              >
+                Generate Slice UPI QR
+              </button>
+              <button
+                onClick={() => handleCheckout('CASH')}
+                className="bg-[#0A0A0A] hover:bg-[#1F2937] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] transition-colors"
+              >
+                Cash Paid
+              </button>
+              <button
+                onClick={() => handleCheckout('KHATA')}
+                className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] transition-colors"
+              >
+                Add to Khata
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Payment Modal */}
+      <PaymentModal
+        bill={currentBill}
+        isOpen={showPaymentModal}
+        onClose={() => {
+          setShowPaymentModal(false);
+          setCurrentBill(null);
+        }}
+        onPaymentVerified={() => {
+          setShowPaymentModal(false);
+          setCurrentBill(null);
+          setCart([]);
+          setCustomerName('');
+          setCustomerPhone('');
+          setPreviousKhata(0);
+          onRefresh();
+        }}
+      />
+    </div>
+  );
+}

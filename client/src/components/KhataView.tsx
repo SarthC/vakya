@@ -1,0 +1,156 @@
+import { useState, useEffect } from 'react';
+import { Plus, X } from 'lucide-react';
+import PageHeader from './PageHeader';
+import type { Customer } from '../types/vakya';
+
+interface KhataViewProps {
+  onRefresh: () => void;
+}
+
+export default function KhataView({ onRefresh }: KhataViewProps) {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [paymentPhone, setPaymentPhone] = useState<string | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [newCustomer, setNewCustomer] = useState({ name: '', phone: '' });
+
+  const load = async () => {
+    try {
+      const res = await fetch('/api/customers');
+      setCustomers(await res.json());
+    } catch {}
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const handleAddCustomer = async () => {
+    if (!newCustomer.name || !newCustomer.phone) return;
+    try {
+      await fetch('/api/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newCustomer),
+      });
+      setShowAddModal(false);
+      setNewCustomer({ name: '', phone: '' });
+      load();
+      onRefresh();
+    } catch {}
+  };
+
+  const handleRepayment = async () => {
+    if (!paymentPhone || !paymentAmount) return;
+    try {
+      await fetch(`/api/customers/${paymentPhone}/repayment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: parseFloat(paymentAmount) }),
+      });
+      setPaymentPhone(null);
+      setPaymentAmount('');
+      load();
+      onRefresh();
+    } catch {}
+  };
+
+  const totalKhata = customers.reduce((sum, c) => sum + (c.khataBalance || 0), 0);
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-8">
+      <PageHeader eyebrow="CUSTOMER CREDIT LEDGER" title="Khata Book" subtitle="Manage customer credit accounts, outstanding balances, and repayments." />
+
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-4">
+          <p className="text-[13px] text-[#6B7280]">{customers.length} customers</p>
+          <span className="text-[13px] font-semibold text-[#991B1B]">Total Pending: ₹{totalKhata.toLocaleString('en-IN')}</span>
+        </div>
+        <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
+          <Plus size={14} /> New Customer
+        </button>
+      </div>
+
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
+        <table className="w-full">
+          <thead>
+            <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
+              {['CUSTOMER', 'PHONE', 'OUTSTANDING (₹)', 'LAST UPDATED', 'ACTION'].map(h => (
+                <th key={h} className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {customers.length === 0 ? (
+              <tr><td colSpan={5} className="text-center py-12 text-[14px] text-[#6B7280]">No customers found</td></tr>
+            ) : customers.map(cust => (
+              <tr key={cust._id || cust.phone} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+                <td className="px-4 py-3 text-[14px] font-medium text-[#0A0A0A]">{cust.name}</td>
+                <td className="px-4 py-3 text-[13px] text-[#6B7280]">{cust.phone}</td>
+                <td className="px-4 py-3">
+                  {cust.khataBalance > 0 ? (
+                    <span className="text-[14px] font-semibold text-[#991B1B]">₹{cust.khataBalance}</span>
+                  ) : (
+                    <span className="bg-[#DCFCE7] text-[#166534] text-[12px] px-2.5 py-1 rounded-[3px]">Clear</span>
+                  )}
+                </td>
+                <td className="px-4 py-3 text-[13px] text-[#6B7280]">{formatDate(cust.updatedAt)}</td>
+                <td className="px-4 py-3">
+                  {cust.khataBalance > 0 && (
+                    <button onClick={() => setPaymentPhone(cust.phone)} className="text-[#0052FF] hover:underline text-[13px] font-medium">Record Payment</button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Add Customer Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-[400px] p-6">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-[18px] font-bold text-[#0A0A0A]">New Customer</h3>
+              <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#0A0A0A]"><X size={18} /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">Name</label>
+                <input type="text" value={newCustomer.name} onChange={e => setNewCustomer(p => ({ ...p, name: e.target.value }))} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+              </div>
+              <div>
+                <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">Phone</label>
+                <input type="tel" value={newCustomer.phone} onChange={e => setNewCustomer(p => ({ ...p, phone: e.target.value }))} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 mt-5">
+              <button onClick={() => setShowAddModal(false)} className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
+              <button onClick={handleAddCustomer} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Add Customer</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Record Payment Modal */}
+      {paymentPhone && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-[360px] p-6">
+            <h3 className="text-[18px] font-bold text-[#0A0A0A] mb-4">Record Khata Payment</h3>
+            <p className="text-[13px] text-[#6B7280] mb-3">
+              Customer: {customers.find(c => c.phone === paymentPhone)?.name} ({paymentPhone})
+            </p>
+            <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">Payment Amount (₹)</label>
+            <input type="number" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+            <div className="flex justify-end gap-2 mt-5">
+              <button onClick={() => { setPaymentPhone(null); setPaymentAmount(''); }} className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
+              <button onClick={handleRepayment} className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Record Payment</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
