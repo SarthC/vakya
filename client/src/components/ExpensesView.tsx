@@ -60,31 +60,50 @@ export default function ExpensesView({ onRefresh }: ExpensesViewProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
       <PageHeader eyebrow="FPO COST & REALIZATION TRACKER" title="Transport & Mandi Costs" subtitle="Track tempo bhada, hamali, and mandi fees to compute transparent net farmer realization." />
 
       {/* P&L Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 mb-4 sm:mb-6">
         {[
           { label: 'GROSS PRODUCE SALES', value: summary.todaySales, color: '#166534' },
           { label: 'TRANSPORT & MANDI COSTS', value: summary.todayExpenses, color: '#991B1B' },
           { label: 'NET FARMER REALIZATION', value: summary.netProfit, color: summary.netProfit >= 0 ? '#166534' : '#991B1B' },
         ].map(card => (
-          <div key={card.label} className="rounded-[4px] bg-white border border-[#E5E7EB] p-5">
-            <p className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-semibold">{card.label}</p>
-            <p className="text-[28px] font-bold mt-1" style={{ color: card.color }}>₹{card.value.toLocaleString('en-IN')}</p>
+          <div key={card.label} className="rounded-[4px] bg-white border border-[#E5E7EB] p-3 sm:p-5">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-semibold">{card.label}</p>
+            <p className="text-[20px] sm:text-[28px] font-bold mt-1" style={{ color: card.color }}>₹{card.value.toLocaleString('en-IN')}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-[13px] text-[#6B7280]">{expenses.length} expenses logged</p>
-        <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
-          <Plus size={14} /> Log Expense
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <p className="text-[12px] sm:text-[13px] text-[#6B7280]">{expenses.length} expenses logged</p>
+        <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
+          <Plus size={13} /> Log Expense
         </button>
       </div>
 
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+      {/* Mobile Expense Cards (< md) */}
+      <div className="md:hidden space-y-2.5">
+        {expenses.length === 0 ? (
+          <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">No expenses logged</div>
+        ) : expenses.map((exp, idx) => {
+          const cat = categoryColors[exp.category] || categoryColors.MISC;
+          return (
+            <div key={exp._id || idx} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className={`${cat.bg} ${cat.text} text-[10px] font-semibold px-2 py-0.5 rounded-[3px]`}>{exp.category.replace('_', ' ')}</span>
+                <span className="text-[14px] font-bold text-[#991B1B]">₹{exp.amount}</span>
+              </div>
+              <p className="text-[12px] text-[#0A0A0A]">{exp.description}</p>
+              <p className="text-[10px] text-[#6B7280]">{formatDate(exp.createdAt)}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
         <table className="w-full min-w-[540px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
@@ -115,8 +134,8 @@ export default function ExpensesView({ onRefresh }: ExpensesViewProps) {
 
       {/* Add Expense Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-[420px] p-6">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-full max-w-[420px] p-5 sm:p-6">
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-[18px] font-bold text-[#0A0A0A]">Log Expense</h3>
               <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#0A0A0A]"><X size={18} /></button>

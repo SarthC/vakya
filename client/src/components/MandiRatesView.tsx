@@ -69,7 +69,7 @@ export default function MandiRatesView() {
   const advantage = fpoNet - bestMandiNetTotal;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
       <PageHeader
         eyebrow="MANDILENS PRICE INTELLIGENCE"
         title="Mandi Prices & Net Realization"
@@ -77,12 +77,12 @@ export default function MandiRatesView() {
       />
 
       {/* Top Controls & Source Badge */}
-      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-3 sm:p-4 mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <select
             value={commodityFilter}
             onChange={e => setCommodityFilter(e.target.value)}
-            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] bg-white text-[#0A0A0A] font-medium w-full sm:w-auto"
+            className="h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px] bg-white text-[#0A0A0A] font-medium w-full sm:w-auto"
           >
             {commodities.map(c => (
               <option key={c} value={c}>
@@ -96,13 +96,13 @@ export default function MandiRatesView() {
             value={marketSearch}
             onChange={e => setMarketSearch(e.target.value)}
             placeholder="Filter APMC market or district..."
-            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] w-full sm:w-64"
+            className="h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px] w-full sm:w-64"
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <span
-            className={`text-[11px] uppercase tracking-[0.06em] font-semibold px-2.5 py-1 rounded-[3px] border ${
+            className={`text-[10px] sm:text-[11px] uppercase tracking-[0.06em] font-semibold px-2 sm:px-2.5 py-1 rounded-[3px] border ${
               data?.source === 'AGMARKNET_LIVE'
                 ? 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]'
                 : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
@@ -114,7 +114,7 @@ export default function MandiRatesView() {
           <button
             onClick={fetchRates}
             disabled={loading}
-            className="bg-[#0A0A0A] hover:bg-[#262626] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+            className="bg-[#0A0A0A] hover:bg-[#262626] disabled:opacity-50 text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Refresh Rates
@@ -123,28 +123,28 @@ export default function MandiRatesView() {
       </div>
 
       {/* Net Realization Estimator */}
-      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 sm:p-5 mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-3 sm:p-5 mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3 sm:mb-4">
           <div className="flex items-center gap-2">
-            <Calculator size={16} className="text-[#DC2626] shrink-0" />
-            <h2 className="text-[13px] sm:text-[14px] font-bold text-[#0A0A0A] uppercase tracking-[0.04em]">
+            <Calculator size={15} className="text-[#DC2626] shrink-0" />
+            <h2 className="text-[12px] sm:text-[14px] font-bold text-[#0A0A0A] uppercase tracking-[0.04em]">
               Net Realization Estimator (FPO Direct vs. Nearest APMC)
             </h2>
           </div>
-          <span className="text-[11px] text-[#6B7280]">
+          <span className="text-[10px] sm:text-[11px] text-[#6B7280]">
             Indicative comparison only — not a guaranteed price
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
-          <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 mb-3 sm:mb-4">
+          <div className="col-span-2 lg:col-span-1">
+            <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
               Commodity
             </label>
             <select
               value={calcCommodity}
               onChange={e => setCalcCommodity(e.target.value)}
-              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 text-[13px] bg-white"
+              className="w-full h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 text-[12px] sm:text-[13px] bg-white"
             >
               {Array.from(new Set(records.map(r => r.commodity))).map(c => (
                 <option key={c} value={c}>
@@ -154,94 +154,148 @@ export default function MandiRatesView() {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+            <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
               Lot Size (Quintals)
             </label>
             <input
               type="number"
               value={calcQtyQuintal}
               onChange={e => setCalcQtyQuintal(e.target.value)}
-              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+              className="w-full h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+            <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
               Buyer Offer (₹/kg)
             </label>
             <input
               type="number"
               value={buyerOfferPerKg}
               onChange={e => setBuyerOfferPerKg(e.target.value)}
-              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+              className="w-full h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+            <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
               Tempo Bhada (₹)
             </label>
             <input
               type="number"
               value={fpoTransportTotal}
               onChange={e => setFpoTransportTotal(e.target.value)}
-              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+              className="w-full h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px]"
             />
           </div>
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
+            <label className="block text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
               Mandi Hamali (₹)
             </label>
             <input
               type="number"
               value={fpoHamaliTotal}
               onChange={e => setFpoHamaliTotal(e.target.value)}
-              className="w-full h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px]"
+              className="w-full h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px]"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#E5E7EB]">
-          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4 pt-3 border-t border-[#E5E7EB]">
+          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3 sm:p-3.5">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
               FPO DIRECT NET REALIZATION
             </p>
-            <p className="text-[22px] font-bold text-[#166534] mt-0.5">
+            <p className="text-[18px] sm:text-[22px] font-bold text-[#166534] mt-0.5">
               ₹{Math.round(fpoNet).toLocaleString('en-IN')}
             </p>
-            <p className="text-[12px] text-[#64748B] mt-0.5">
+            <p className="text-[11px] sm:text-[12px] text-[#64748B] mt-0.5">
               Gross ₹{Math.round(fpoGross).toLocaleString('en-IN')} − ₹{Math.round(fpoCosts).toLocaleString('en-IN')} costs
             </p>
           </div>
 
-          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
+          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3 sm:p-3.5">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
               BEST APMC NET ({bestMandi?.market || 'N/A'})
             </p>
-            <p className="text-[22px] font-bold text-[#0A0A0A] mt-0.5">
+            <p className="text-[18px] sm:text-[22px] font-bold text-[#0A0A0A] mt-0.5">
               ₹{Math.round(bestMandiNetTotal).toLocaleString('en-IN')}
             </p>
-            <p className="text-[12px] text-[#64748B] mt-0.5">
+            <p className="text-[11px] sm:text-[12px] text-[#64748B] mt-0.5">
               {bestMandi
                 ? `Modal ₹${bestMandi.modalPricePerQuintal}/q − ₹${bestMandi.estTransportPerQuintal + bestMandi.estHamaliPerQuintal}/q mandi costs`
                 : 'Select commodity'}
             </p>
           </div>
 
-          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
-            <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
+          <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3 sm:p-3.5">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
               COLLECTIVE SELLING DELTA
             </p>
-            <p className={`text-[22px] font-bold mt-0.5 ${advantage >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
+            <p className={`text-[18px] sm:text-[22px] font-bold mt-0.5 ${advantage >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
               {advantage >= 0 ? '+' : ''}₹{Math.round(advantage).toLocaleString('en-IN')}
             </p>
-            <p className="text-[12px] text-[#64748B] mt-0.5">
+            <p className="text-[11px] sm:text-[12px] text-[#64748B] mt-0.5">
               {advantage >= 0 ? 'FPO direct sale yields higher net income' : 'Nearby APMC yields higher net income'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Mandi Rates Table */}
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+      {/* Mobile Card List (< md) */}
+      <div className="md:hidden space-y-2.5">
+        {filteredRecords.length === 0 ? (
+          <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">
+            No mandi records match your filter.
+          </div>
+        ) : (
+          filteredRecords.map(r => (
+            <div key={r.id} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1 text-[13px] font-semibold text-[#0A0A0A]">
+                    <MapPin size={12} className="text-[#DC2626] shrink-0" />
+                    <span className="truncate">{r.market}</span>
+                  </div>
+                  <p className="text-[11px] text-[#6B7280] pl-4">
+                    {r.district ? `${r.district}, ` : ''}{r.state}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="inline-flex items-center gap-1 font-mono text-[13px] font-bold text-[#166534]">
+                    <TrendingUp size={12} />₹{r.netRealizationPerQuintal.toLocaleString('en-IN')}/q
+                  </span>
+                  <p className="text-[10px] text-[#6B7280]">Net Realization</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#F3F4F6]">
+                <div className="min-w-0">
+                  <span className="text-[12px] font-semibold text-[#0A0A0A]">{r.commodity}</span>
+                  <span className="ml-1.5 inline-block text-[10px] bg-[#F3F4F6] text-[#374151] px-1.5 py-0.5 rounded-[2px]">
+                    {r.grade}
+                  </span>
+                </div>
+                <div className="text-right font-mono text-[12px] text-[#0A0A0A] shrink-0">
+                  <strong>₹{r.modalPricePerQuintal.toLocaleString('en-IN')}/q</strong>{' '}
+                  <span className="text-[11px] text-[#6B7280]">(₹{r.modalPricePerKg}/kg)</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[10px] text-[#6B7280]">
+                <span className="font-mono">
+                  Range ₹{r.minPricePerQuintal.toLocaleString('en-IN')}–₹{r.maxPricePerQuintal.toLocaleString('en-IN')}
+                </span>
+                <span className="text-[#991B1B] font-mono">
+                  −₹{r.estTransportPerQuintal + r.estHamaliPerQuintal}/q costs
+                </span>
+                <span>{r.arrivalDate}</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Mandi Rates Table (>= md) */}
+      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
         <table className="w-full min-w-[780px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">

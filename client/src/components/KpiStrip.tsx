@@ -18,18 +18,18 @@ export default function KpiStrip({ todaySales, todayExpenses, netProfit, pending
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-4 sm:mb-6">
       {cards.map(card => {
         const Icon = card.icon;
         return (
-          <div key={card.label} className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 sm:p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-semibold">
+          <div key={card.label} className="rounded-[4px] bg-white border border-[#E5E7EB] p-3 sm:p-5">
+            <div className="flex items-center justify-between gap-1">
+              <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.08em] text-[#64748B] font-semibold leading-tight">
                 {card.label}
               </p>
-              <Icon size={16} className="text-[#94A3B8]" />
+              <Icon size={14} className="text-[#94A3B8] shrink-0 hidden sm:block" />
             </div>
-            <p className="text-[24px] sm:text-[28px] font-bold text-[#0A0A0A] mt-1" style={{ color: card.color }}>
+            <p className="text-[18px] sm:text-[28px] font-bold text-[#0A0A0A] mt-1" style={{ color: card.color }}>
               {card.value}
             </p>
           </div>

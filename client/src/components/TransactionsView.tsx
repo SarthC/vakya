@@ -44,10 +44,40 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
       <PageHeader eyebrow="COLLECTIVE SELLING & ORDER LEDGER" title="Buyer Orders & Receipts" subtitle="View all institutional buyer orders, payment statuses, UTR verifications, and credit records." />
 
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+      {/* Mobile Card List (< md) */}
+      <div className="md:hidden space-y-2.5">
+        {bills.length === 0 ? (
+          <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">
+            No transactions found
+          </div>
+        ) : bills.map(bill => (
+          <div key={bill._id || bill.billNumber} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{bill.customerName}</p>
+                <p className="text-[11px] font-mono text-[#6B7280]">{bill.billNumber}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-[14px] font-bold text-[#0A0A0A]">₹{bill.grandTotal}</p>
+                <div className="mt-0.5">{getStatusBadge(bill.status)}</div>
+              </div>
+            </div>
+            <p className="text-[11px] text-[#4B5563] line-clamp-2">
+              {bill.items.map(i => `${i.name} × ${i.qty}`).join(', ')}
+            </p>
+            <div className="flex items-center justify-between pt-1.5 border-t border-[#F3F4F6] text-[11px] text-[#6B7280]">
+              <div>{getPaymentBadge(bill.paymentMode)}</div>
+              <span>{formatDate(bill.createdAt)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Table (>= md) */}
+      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
         <table className="w-full min-w-[700px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">

@@ -133,40 +133,40 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
       <PageHeader eyebrow="FPO PRODUCE LOT INVENTORY" title="Produce Lots & Forecast" subtitle="Browse aggregated farm lots, restock mandi arrivals, and predict buyer demand using Python ML." />
 
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           <button
             onClick={() => setSubTab('stock')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-[3px] text-[11px] sm:text-[13px] font-semibold transition-colors ${
               subTab === 'stock'
                 ? 'bg-[#DC2626] text-white'
                 : 'bg-white text-[#111827] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
             }`}
           >
-            <Package size={14} /> Stock Explorer ({products.length})
+            <Package size={13} /> Stock Explorer ({products.length})
           </button>
           <button
             onClick={() => setSubTab('forecast')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-[3px] text-[11px] sm:text-[13px] font-semibold transition-colors ${
               subTab === 'forecast'
                 ? 'bg-[#DC2626] text-white'
                 : 'bg-white text-[#111827] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
             }`}
           >
-            <TrendingUp size={14} /> Demand Forecast (Python ML)
+            <TrendingUp size={13} /> Demand Forecast
           </button>
         </div>
 
         {subTab === 'stock' ? (
-          <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
-            <Plus size={14} /> Add Product
+          <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
+            <Plus size={13} /> Add Product
           </button>
         ) : (
-          <button onClick={loadForecast} disabled={loadingForecast} className="bg-[#0A0A0A] hover:bg-[#1F2937] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
-            <RefreshCw size={14} className={loadingForecast ? 'animate-spin' : ''} /> Re-run Python Model
+          <button onClick={loadForecast} disabled={loadingForecast} className="bg-[#0A0A0A] hover:bg-[#1F2937] disabled:opacity-50 text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
+            <RefreshCw size={13} className={loadingForecast ? 'animate-spin' : ''} /> Re-run Model
           </button>
         )}
       </div>
@@ -283,8 +283,43 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
           ) : null}
         </div>
       ) : (
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
-        <table className="w-full min-w-[720px]">
+      <>
+        {/* Mobile Stock Cards (< md) */}
+        <div className="md:hidden space-y-2.5">
+          {products.length === 0 ? (
+            <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">
+              No products found
+            </div>
+          ) : products.map(p => (
+            <div key={p.sku} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{p.name}</p>
+                  <p className="text-[10px] font-mono text-[#6B7280]">{p.sku} • {p.category}</p>
+                </div>
+                <div className="shrink-0">{getStatusBadge(p)}</div>
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-[#F3F4F6] text-[12px]">
+                <span>
+                  <strong className="text-[#0A0A0A]">₹{p.price}</strong>
+                  <span className="text-[#6B7280]">/{p.unit}</span>
+                  <span className="mx-2 text-[#D1D5DB]">|</span>
+                  <span className="font-semibold text-[#0A0A0A]">{p.stockQty} {p.unit}</span>
+                </span>
+                <button
+                  onClick={() => setRestockSku(p.sku)}
+                  className="text-[#0052FF] hover:underline text-[12px] font-semibold"
+                >
+                  Restock
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Stock Table (>= md) */}
+        <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+          <table className="w-full min-w-[720px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
               {['SKU', 'PRODUCT NAME', 'CATEGORY', 'UNIT', 'PRICE (₹)', 'STOCK', 'STATUS', 'ACTION'].map(h => (
@@ -311,7 +346,8 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
             ))}
           </tbody>
         </table>
-      </div>
+        </div>
+      </>
       )}
 
       {/* Add Product Modal */}

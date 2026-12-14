@@ -63,17 +63,46 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
     <div className="max-w-7xl mx-auto px-6 py-8">
       <PageHeader eyebrow="BUYER CREDIT & DUES LEDGER" title="Buyer Dues Ledger" subtitle="Manage institutional buyer credit accounts, outstanding balances, and repayments." />
 
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-4">
-          <p className="text-[13px] text-[#6B7280]">{customers.length} buyers</p>
-          <span className="text-[13px] font-semibold text-[#991B1B]">Total Pending: ₹{totalKhata.toLocaleString('en-IN')}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
+        <div className="flex items-center gap-3">
+          <p className="text-[12px] sm:text-[13px] text-[#6B7280]">{customers.length} buyers</p>
+          <span className="text-[12px] sm:text-[13px] font-semibold text-[#991B1B]">Total Pending: ₹{totalKhata.toLocaleString('en-IN')}</span>
         </div>
-        <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors">
-          <Plus size={14} /> New Buyer
+        <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
+          <Plus size={13} /> New Buyer
         </button>
       </div>
 
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+      {/* Mobile Buyer Dues Cards (< md) */}
+      <div className="md:hidden space-y-2.5">
+        {customers.length === 0 ? (
+          <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">No customers found</div>
+        ) : customers.map(cust => (
+          <div key={cust._id || cust.phone} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{cust.name}</p>
+                <p className="text-[11px] text-[#6B7280]">{cust.phone}</p>
+              </div>
+              <div className="shrink-0">
+                {cust.khataBalance > 0 ? (
+                  <span className="text-[14px] font-bold text-[#991B1B]">₹{cust.khataBalance}</span>
+                ) : (
+                  <span className="bg-[#DCFCE7] text-[#166534] text-[11px] px-2 py-0.5 rounded-[3px]">Clear</span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center justify-between pt-1.5 border-t border-[#F3F4F6] text-[11px]">
+              <span className="text-[#6B7280]">{formatDate(cust.updatedAt)}</span>
+              {cust.khataBalance > 0 && (
+                <button onClick={() => setPaymentPhone(cust.phone)} className="text-[#0052FF] hover:underline font-semibold">Record Payment</button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
         <table className="w-full min-w-[580px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
@@ -110,8 +139,8 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
 
       {/* Add Customer Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-[400px] p-6">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-full max-w-[400px] p-5 sm:p-6">
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-[18px] font-bold text-[#0A0A0A]">New Customer</h3>
               <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#0A0A0A]"><X size={18} /></button>
