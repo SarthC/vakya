@@ -73,8 +73,8 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
         </button>
       </div>
 
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
-        <table className="w-full">
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+        <table className="w-full min-w-[580px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
               {['CUSTOMER', 'PHONE', 'OUTSTANDING (₹)', 'LAST UPDATED', 'ACTION'].map(h => (

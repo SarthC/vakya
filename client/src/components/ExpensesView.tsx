@@ -60,11 +60,11 @@ export default function ExpensesView({ onRefresh }: ExpensesViewProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <PageHeader eyebrow="FPO COST & REALIZATION TRACKER" title="Transport & Mandi Costs" subtitle="Track tempo bhada, hamali, and mandi fees to compute transparent net farmer realization." />
 
       {/* P&L Strip */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
         {[
           { label: 'GROSS PRODUCE SALES', value: summary.todaySales, color: '#166534' },
           { label: 'TRANSPORT & MANDI COSTS', value: summary.todayExpenses, color: '#991B1B' },
@@ -84,8 +84,8 @@ export default function ExpensesView({ onRefresh }: ExpensesViewProps) {
         </button>
       </div>
 
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
-        <table className="w-full">
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+        <table className="w-full min-w-[540px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
               {['DATE', 'CATEGORY', 'DESCRIPTION', 'AMOUNT (₹)'].map(h => (

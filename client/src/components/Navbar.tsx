@@ -20,16 +20,64 @@ const tabs: Array<{ id: TabName; label: string; icon: React.ElementType }> = [
 
 export default function Navbar({ activeTab, setActiveTab, gmailConnected, onNewBill }: NavbarProps) {
   return (
-    <nav className="h-16 bg-white border-b border-[#E5E7EB] flex items-center justify-between px-6 sticky top-0 z-50">
-      {/* Left: Brand */}
-      <div className="flex items-center gap-2.5">
-        <div className="w-[22px] h-[22px] bg-[#0A0A0A] rounded-[4px]" />
-        <span className="text-[16px] font-bold text-[#0A0A0A]">Vakya</span>
-        <span className="text-[10px] uppercase tracking-widest text-[#6B7280] font-medium">AGRI MARKET OS</span>
+    <header className="bg-white border-b border-[#E5E7EB] sticky top-0 z-50">
+      <div className="h-14 sm:h-16 flex items-center justify-between px-4 sm:px-6 gap-2">
+        {/* Left: Brand */}
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px] bg-[#0A0A0A] rounded-[4px] shrink-0" />
+          <span className="text-[15px] sm:text-[16px] font-bold text-[#0A0A0A]">Vakya</span>
+          <span className="hidden sm:inline text-[10px] uppercase tracking-widest text-[#6B7280] font-medium whitespace-nowrap">
+            AGRI MARKET OS
+          </span>
+        </div>
+
+        {/* Center: Desktop Nav Tabs */}
+        <div className="hidden lg:flex items-center gap-1">
+          {tabs.map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] text-[13px] whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'bg-[#FEF2F2] text-[#DC2626] font-semibold'
+                    : 'text-[#4B5563] hover:bg-[#F9FAFB] font-medium'
+                }`}
+              >
+                <Icon size={15} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Right: Status + CTA */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <span
+            title={gmailConnected ? 'Gmail Sync Active' : 'Gmail Disconnected'}
+            className="bg-[#0A0A0A] text-white text-[11px] sm:text-[12px] font-medium px-2.5 sm:px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5 sm:gap-2"
+          >
+            <span
+              className={`w-[7px] h-[7px] rounded-full shrink-0 ${
+                gmailConnected ? 'bg-[#22C55E]' : 'bg-[#EF4444]'
+              }`}
+            />
+            <span className="hidden sm:inline">{gmailConnected ? 'Gmail Sync Active' : 'Gmail Disconnected'}</span>
+            <span className="sm:hidden">Gmail</span>
+          </span>
+          <button
+            onClick={onNewBill}
+            className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-[12px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] transition-colors whitespace-nowrap"
+          >
+            New Order
+          </button>
+        </div>
       </div>
 
-      {/* Center: Nav Tabs */}
-      <div className="flex items-center gap-1">
+      {/* Mobile / Tablet Scrollable Nav Tabs */}
+      <div className="flex lg:hidden items-center gap-1 overflow-x-auto px-3 py-2 border-t border-[#F3F4F6] bg-white">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -37,36 +85,18 @@ export default function Navbar({ activeTab, setActiveTab, gmailConnected, onNewB
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] text-[13px] transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] text-[12px] whitespace-nowrap shrink-0 transition-colors ${
                 isActive
                   ? 'bg-[#FEF2F2] text-[#DC2626] font-semibold'
                   : 'text-[#4B5563] hover:bg-[#F9FAFB] font-medium'
               }`}
             >
-              <Icon size={15} />
+              <Icon size={14} />
               {tab.label}
             </button>
           );
         })}
       </div>
-
-      {/* Right: Status + CTA */}
-      <div className="flex items-center gap-3">
-        <span className="bg-[#0A0A0A] text-white text-[12px] font-medium px-3 py-1.5 rounded-[3px] inline-flex items-center gap-2">
-          <span
-            className={`w-[7px] h-[7px] rounded-full ${
-              gmailConnected ? 'bg-[#22C55E]' : 'bg-[#EF4444]'
-            }`}
-          />
-          {gmailConnected ? 'Gmail Sync Active' : 'Gmail Disconnected'}
-        </span>
-        <button
-          onClick={onNewBill}
-          className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] transition-colors"
-        >
-          New Buyer Order
-        </button>
-      </div>
-    </nav>
+    </header>
   );
 }

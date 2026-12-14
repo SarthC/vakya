@@ -520,7 +520,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
   const grandTotal = billSubtotal + previousKhata;
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <PageHeader
         eyebrow="VOICE-FIRST COLLECTIVE SELLING ENGINE"
         title="FPO Order & Market Desk"
@@ -537,7 +537,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
       )}
 
       {/* Live Reference Mandi Rates Banner */}
-      <div className="rounded-[4px] bg-white border border-[#E5E7EB] px-5 py-3.5 mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] px-4 sm:px-5 py-3.5 mb-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-2.5">
           <span className="inline-block w-2 h-2 rounded-full bg-[#16A34A]" />
           <span className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-semibold">
@@ -576,9 +576,9 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
       </div>
 
       {/* Segmented Input Card */}
-      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-6 mb-6">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex gap-2">
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 sm:p-6 mb-6">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-5">
+          <div className="flex flex-wrap gap-2">
             {[
               { id: 'voice' as const, label: 'Voice Mic' },
               { id: 'quick' as const, label: 'Quick Test Scenarios' },
@@ -637,7 +637,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
         {/* Voice Mode */}
         {inputMode === 'voice' && (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <button
               onClick={() => {
                 if (isListening) {
@@ -659,7 +659,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                   }
                 }
               }}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-[3px] text-[13px] font-semibold transition-colors ${
+              className={`w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-[3px] text-[13px] font-semibold transition-colors shrink-0 ${
                 isListening
                   ? 'bg-[#0A0A0A] text-white'
                   : 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
@@ -669,7 +669,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
               {isListening ? 'Stop Counter Mic' : 'Start Autonomous Mic'}
             </button>
 
-            <div className="flex-1 h-[42px] bg-white border border-[#D1D5DB] rounded-[3px] px-3.5 flex items-center justify-between text-[14px]">
+            <div className="flex-1 min-h-[42px] py-2 bg-white border border-[#D1D5DB] rounded-[3px] px-3.5 flex items-center justify-between gap-2 text-[13px] sm:text-[14px]">
               <span className={transcript ? 'text-[#0A0A0A]' : 'text-[#6B7280]'}>
                 {transcript ||
                   (isSpeaking
@@ -712,7 +712,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
         {/* Quick Test Mode */}
         {inputMode === 'quick' && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {SCENARIOS_BY_LANG[language].map((scenario, idx) => (
                 <button
                   key={idx}
@@ -739,7 +739,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
         {/* Text Mode */}
         {inputMode === 'text' && (
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
               value={textInput}
@@ -751,7 +751,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 }
               }}
               placeholder="Type Hinglish command... e.g. 'do kilo atta', 'Ramesh ke naam pe bill', 'UPI QR dikhao'"
-              className="flex-1 h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px]"
+              className="flex-1 min-h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 py-2 text-[14px]"
             />
             <button
               onClick={() => {
@@ -759,7 +759,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 setTextInput('');
               }}
               disabled={!textInput.trim() || isProcessing}
-              className="bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+              className="w-full sm:w-auto justify-center bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white font-semibold text-[13px] px-4 py-2.5 rounded-[3px] inline-flex items-center gap-1.5 transition-colors shrink-0"
             >
               <Send size={14} /> Execute Command
             </button>
@@ -866,11 +866,11 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
           {/* Manual Add Fallback */}
           {catalog.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <select
                 value={manualSku}
                 onChange={e => setManualSku(e.target.value)}
-                className="h-[34px] bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 text-[12px] text-[#0A0A0A] focus:border-[#0A0A0A] focus:outline-none"
+                className="flex-1 sm:flex-initial min-w-0 h-[34px] bg-white border border-[#D1D5DB] rounded-[3px] px-2.5 text-[12px] text-[#0A0A0A] focus:border-[#0A0A0A] focus:outline-none"
               >
                 {catalog.map(p => (
                   <option key={p.sku} value={p.sku}>
@@ -952,7 +952,8 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           </div>
         ) : (
           <>
-            <table className="w-full">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px]">
               <thead>
                 <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
                   <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">ITEM</th>
@@ -1012,6 +1013,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* Totals */}
             <div className="p-4 border-t border-[#E5E7EB] space-y-2">
@@ -1032,7 +1034,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             </div>
 
             {/* Checkout Buttons */}
-            <div className="p-4 border-t border-[#E5E7EB] flex gap-3">
+            <div className="p-4 border-t border-[#E5E7EB] flex flex-wrap gap-2 sm:gap-3">
               <button
                 onClick={() => handleCheckout('UPI')}
                 className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px] transition-colors"

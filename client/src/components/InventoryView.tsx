@@ -283,8 +283,8 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
           ) : null}
         </div>
       ) : (
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
-        <table className="w-full">
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+        <table className="w-full min-w-[720px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
               {['SKU', 'PRODUCT NAME', 'CATEGORY', 'UNIT', 'PRICE (₹)', 'STOCK', 'STATUS', 'ACTION'].map(h => (
@@ -316,8 +316,8 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
 
       {/* Add Product Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-[480px] p-6">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-full max-w-[480px] p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-[18px] font-bold text-[#0A0A0A]">Add Product</h3>
               <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#0A0A0A]"><X size={18} /></button>

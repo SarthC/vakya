@@ -44,11 +44,11 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <PageHeader eyebrow="COLLECTIVE SELLING & ORDER LEDGER" title="Buyer Orders & Receipts" subtitle="View all institutional buyer orders, payment statuses, UTR verifications, and credit records." />
 
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
-        <table className="w-full">
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+        <table className="w-full min-w-[700px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
               {['BILL ID', 'CUSTOMER', 'ITEMS', 'AMOUNT (₹)', 'PAYMENT', 'STATUS', 'DATE'].map(h => (

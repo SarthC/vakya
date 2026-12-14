@@ -69,7 +69,7 @@ export default function MandiRatesView() {
   const advantage = fpoNet - bestMandiNetTotal;
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <PageHeader
         eyebrow="MANDILENS PRICE INTELLIGENCE"
         title="Mandi Prices & Net Realization"
@@ -78,11 +78,11 @@ export default function MandiRatesView() {
 
       {/* Top Controls & Source Badge */}
       <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <select
             value={commodityFilter}
             onChange={e => setCommodityFilter(e.target.value)}
-            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] bg-white text-[#0A0A0A] font-medium"
+            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] bg-white text-[#0A0A0A] font-medium w-full sm:w-auto"
           >
             {commodities.map(c => (
               <option key={c} value={c}>
@@ -96,7 +96,7 @@ export default function MandiRatesView() {
             value={marketSearch}
             onChange={e => setMarketSearch(e.target.value)}
             placeholder="Filter APMC market or district..."
-            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] w-64"
+            className="h-[38px] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] w-full sm:w-64"
           />
         </div>
 
@@ -123,11 +123,11 @@ export default function MandiRatesView() {
       </div>
 
       {/* Net Realization Estimator */}
-      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-5 mb-6">
-        <div className="flex items-center justify-between mb-4">
+      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-4 sm:p-5 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
           <div className="flex items-center gap-2">
-            <Calculator size={16} className="text-[#DC2626]" />
-            <h2 className="text-[14px] font-bold text-[#0A0A0A] uppercase tracking-[0.04em]">
+            <Calculator size={16} className="text-[#DC2626] shrink-0" />
+            <h2 className="text-[13px] sm:text-[14px] font-bold text-[#0A0A0A] uppercase tracking-[0.04em]">
               Net Realization Estimator (FPO Direct vs. Nearest APMC)
             </h2>
           </div>
@@ -136,7 +136,7 @@ export default function MandiRatesView() {
           </span>
         </div>
 
-        <div className="grid grid-cols-5 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
           <div>
             <label className="block text-[11px] uppercase tracking-wider text-[#64748B] font-semibold mb-1">
               Commodity
@@ -199,7 +199,7 @@ export default function MandiRatesView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 pt-3 border-t border-[#E5E7EB]">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#E5E7EB]">
           <div className="rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
             <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
               FPO DIRECT NET REALIZATION
@@ -241,8 +241,8 @@ export default function MandiRatesView() {
       </div>
 
       {/* Mandi Rates Table */}
-      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
-        <table className="w-full">
+      <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+        <table className="w-full min-w-[780px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
               {[
