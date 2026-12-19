@@ -68,7 +68,7 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
           <p className="text-[12px] sm:text-[13px] text-[#6B7280]">{customers.length} buyers</p>
           <span className="text-[12px] sm:text-[13px] font-semibold text-[#991B1B]">Total Pending: ₹{totalKhata.toLocaleString('en-IN')}</span>
         </div>
-        <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
+        <button onClick={() => setShowAddModal(true)} className="bg-[#612D53] hover:bg-[#853953] text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
           <Plus size={13} /> New Buyer
         </button>
       </div>
@@ -76,12 +76,12 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
       {/* Mobile Buyer Dues Cards (< md) */}
       <div className="md:hidden space-y-2.5">
         {customers.length === 0 ? (
-          <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">No customers found</div>
+          <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-8 text-center text-[12px] text-[#6B7280]">No customers found</div>
         ) : customers.map(cust => (
-          <div key={cust._id || cust.phone} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+          <div key={cust._id || cust.phone} className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-3 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{cust.name}</p>
+                <p className="text-[13px] font-semibold text-[#2C2C2C] truncate">{cust.name}</p>
                 <p className="text-[11px] text-[#6B7280]">{cust.phone}</p>
               </div>
               <div className="shrink-0">
@@ -95,14 +95,14 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
             <div className="flex items-center justify-between pt-1.5 border-t border-[#F3F4F6] text-[11px]">
               <span className="text-[#6B7280]">{formatDate(cust.updatedAt)}</span>
               {cust.khataBalance > 0 && (
-                <button onClick={() => setPaymentPhone(cust.phone)} className="text-[#0052FF] hover:underline font-semibold">Record Payment</button>
+                <button onClick={() => setPaymentPhone(cust.phone)} className="text-[#612D53] hover:underline font-semibold">Record Payment</button>
               )}
             </div>
           </div>
         ))}
       </div>
 
-      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] overflow-x-auto">
         <table className="w-full min-w-[580px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
@@ -115,8 +115,8 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
             {customers.length === 0 ? (
               <tr><td colSpan={5} className="text-center py-12 text-[14px] text-[#6B7280]">No customers found</td></tr>
             ) : customers.map(cust => (
-              <tr key={cust._id || cust.phone} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
-                <td className="px-4 py-3 text-[14px] font-medium text-[#0A0A0A]">{cust.name}</td>
+              <tr key={cust._id || cust.phone} className="border-b border-[#E5E7EB] hover:bg-[#F3F4F4]">
+                <td className="px-4 py-3 text-[14px] font-medium text-[#2C2C2C]">{cust.name}</td>
                 <td className="px-4 py-3 text-[13px] text-[#6B7280]">{cust.phone}</td>
                 <td className="px-4 py-3">
                   {cust.khataBalance > 0 ? (
@@ -128,7 +128,7 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
                 <td className="px-4 py-3 text-[13px] text-[#6B7280]">{formatDate(cust.updatedAt)}</td>
                 <td className="px-4 py-3">
                   {cust.khataBalance > 0 && (
-                    <button onClick={() => setPaymentPhone(cust.phone)} className="text-[#0052FF] hover:underline text-[13px] font-medium">Record Payment</button>
+                    <button onClick={() => setPaymentPhone(cust.phone)} className="text-[#612D53] hover:underline text-[13px] font-medium">Record Payment</button>
                   )}
                 </td>
               </tr>
@@ -140,24 +140,24 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
       {/* Add Customer Modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-full max-w-[400px] p-5 sm:p-6">
+          <div className="bg-[#F3F4F4] rounded-[4px] border border-[#E5E7EB] w-full max-w-[400px] p-5 sm:p-6">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-[18px] font-bold text-[#0A0A0A]">New Customer</h3>
-              <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#0A0A0A]"><X size={18} /></button>
+              <h3 className="text-[18px] font-bold text-[#2C2C2C]">New Customer</h3>
+              <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#2C2C2C]"><X size={18} /></button>
             </div>
             <div className="space-y-3">
               <div>
                 <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">Name</label>
-                <input type="text" value={newCustomer.name} onChange={e => setNewCustomer(p => ({ ...p, name: e.target.value }))} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+                <input type="text" value={newCustomer.name} onChange={e => setNewCustomer(p => ({ ...p, name: e.target.value }))} className="w-full h-[42px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
               </div>
               <div>
                 <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">Phone</label>
-                <input type="tel" value={newCustomer.phone} onChange={e => setNewCustomer(p => ({ ...p, phone: e.target.value }))} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+                <input type="tel" value={newCustomer.phone} onChange={e => setNewCustomer(p => ({ ...p, phone: e.target.value }))} className="w-full h-[42px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setShowAddModal(false)} className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
-              <button onClick={handleAddCustomer} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Add Customer</button>
+              <button onClick={() => setShowAddModal(false)} className="bg-[#F3F4F4] border border-[#E5E7EB] hover:bg-[#F3F4F4] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
+              <button onClick={handleAddCustomer} className="bg-[#612D53] hover:bg-[#853953] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Add Customer</button>
             </div>
           </div>
         </div>
@@ -166,16 +166,16 @@ export default function KhataView({ onRefresh }: KhataViewProps) {
       {/* Record Payment Modal */}
       {paymentPhone && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-[360px] p-6">
-            <h3 className="text-[18px] font-bold text-[#0A0A0A] mb-4">Record Khata Payment</h3>
+          <div className="bg-[#F3F4F4] rounded-[4px] border border-[#E5E7EB] w-[360px] p-6">
+            <h3 className="text-[18px] font-bold text-[#2C2C2C] mb-4">Record Khata Payment</h3>
             <p className="text-[13px] text-[#6B7280] mb-3">
               Customer: {customers.find(c => c.phone === paymentPhone)?.name} ({paymentPhone})
             </p>
             <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">Payment Amount (₹)</label>
-            <input type="number" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+            <input type="number" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value)} className="w-full h-[42px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
             <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => { setPaymentPhone(null); setPaymentAmount(''); }} className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
-              <button onClick={handleRepayment} className="bg-[#DC2626] hover:bg-[#B91C1C] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Record Payment</button>
+              <button onClick={() => { setPaymentPhone(null); setPaymentAmount(''); }} className="bg-[#F3F4F4] border border-[#E5E7EB] hover:bg-[#F3F4F4] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
+              <button onClick={handleRepayment} className="bg-[#853953] hover:bg-[#612D53] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Record Payment</button>
             </div>
           </div>
         </div>

@@ -50,18 +50,18 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
       {/* Mobile Card List (< md) */}
       <div className="md:hidden space-y-2.5">
         {bills.length === 0 ? (
-          <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">
+          <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-8 text-center text-[12px] text-[#6B7280]">
             No transactions found
           </div>
         ) : bills.map(bill => (
-          <div key={bill._id || bill.billNumber} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+          <div key={bill._id || bill.billNumber} className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-3 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{bill.customerName}</p>
+                <p className="text-[13px] font-semibold text-[#2C2C2C] truncate">{bill.customerName}</p>
                 <p className="text-[11px] font-mono text-[#6B7280]">{bill.billNumber}</p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[14px] font-bold text-[#0A0A0A]">₹{bill.grandTotal}</p>
+                <p className="text-[14px] font-bold text-[#2C2C2C]">₹{bill.grandTotal}</p>
                 <div className="mt-0.5">{getStatusBadge(bill.status)}</div>
               </div>
             </div>
@@ -77,7 +77,7 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
       </div>
 
       {/* Desktop Table (>= md) */}
-      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] overflow-x-auto">
         <table className="w-full min-w-[700px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
@@ -90,13 +90,13 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
             {bills.length === 0 ? (
               <tr><td colSpan={7} className="text-center py-12 text-[14px] text-[#6B7280]">No transactions found</td></tr>
             ) : bills.map(bill => (
-              <tr key={bill._id || bill.billNumber} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+              <tr key={bill._id || bill.billNumber} className="border-b border-[#E5E7EB] hover:bg-[#F3F4F4]">
                 <td className="px-4 py-3 text-[13px] font-mono text-[#4B5563]">{bill.billNumber}</td>
-                <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">{bill.customerName}</td>
+                <td className="px-4 py-3 text-[14px] text-[#2C2C2C]">{bill.customerName}</td>
                 <td className="px-4 py-3 text-[13px] text-[#6B7280]">
                   {bill.items.map(i => `${i.name} × ${i.qty}`).join(', ')}
                 </td>
-                <td className="px-4 py-3 text-[14px] font-semibold text-[#0A0A0A]">₹{bill.grandTotal}</td>
+                <td className="px-4 py-3 text-[14px] font-semibold text-[#2C2C2C]">₹{bill.grandTotal}</td>
                 <td className="px-4 py-3">{getPaymentBadge(bill.paymentMode)}</td>
                 <td className="px-4 py-3">{getStatusBadge(bill.status)}</td>
                 <td className="px-4 py-3 text-[13px] text-[#6B7280]">{formatDate(bill.createdAt)}</td>

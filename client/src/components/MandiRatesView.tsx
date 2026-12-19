@@ -77,12 +77,12 @@ export default function MandiRatesView() {
       />
 
       {/* Top Controls & Source Badge */}
-      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-3 sm:p-4 mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+      <div className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] p-3 sm:p-4 mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <select
             value={commodityFilter}
             onChange={e => setCommodityFilter(e.target.value)}
-            className="h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px] bg-white text-[#0A0A0A] font-medium w-full sm:w-auto"
+            className="h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 sm:px-3 text-[12px] sm:text-[13px] bg-[#F3F4F4] text-[#2C2C2C] font-medium w-full sm:w-auto"
           >
             {commodities.map(c => (
               <option key={c} value={c}>
@@ -114,7 +114,7 @@ export default function MandiRatesView() {
           <button
             onClick={fetchRates}
             disabled={loading}
-            className="bg-[#0A0A0A] hover:bg-[#262626] disabled:opacity-50 text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+            className="bg-[#2C2C2C] hover:bg-[#262626] disabled:opacity-50 text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Refresh Rates
@@ -123,11 +123,11 @@ export default function MandiRatesView() {
       </div>
 
       {/* Net Realization Estimator */}
-      <div className="rounded-[4px] bg-white border border-[#E5E7EB] p-3 sm:p-5 mb-4 sm:mb-6">
+      <div className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] p-3 sm:p-5 mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3 sm:mb-4">
           <div className="flex items-center gap-2">
-            <Calculator size={15} className="text-[#DC2626] shrink-0" />
-            <h2 className="text-[12px] sm:text-[14px] font-bold text-[#0A0A0A] uppercase tracking-[0.04em]">
+            <Calculator size={15} className="text-[#853953] shrink-0" />
+            <h2 className="text-[12px] sm:text-[14px] font-bold text-[#2C2C2C] uppercase tracking-[0.04em]">
               Net Realization Estimator (FPO Direct vs. Nearest APMC)
             </h2>
           </div>
@@ -144,7 +144,7 @@ export default function MandiRatesView() {
             <select
               value={calcCommodity}
               onChange={e => setCalcCommodity(e.target.value)}
-              className="w-full h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 text-[12px] sm:text-[13px] bg-white"
+              className="w-full h-[34px] sm:h-[38px] border border-[#D1D5DB] rounded-[3px] px-2.5 text-[12px] sm:text-[13px] bg-[#F3F4F4]"
             >
               {Array.from(new Set(records.map(r => r.commodity))).map(c => (
                 <option key={c} value={c}>
@@ -216,7 +216,7 @@ export default function MandiRatesView() {
             <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
               BEST APMC NET ({bestMandi?.market || 'N/A'})
             </p>
-            <p className="text-[18px] sm:text-[22px] font-bold text-[#0A0A0A] mt-0.5">
+            <p className="text-[18px] sm:text-[22px] font-bold text-[#2C2C2C] mt-0.5">
               ₹{Math.round(bestMandiNetTotal).toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] sm:text-[12px] text-[#64748B] mt-0.5">
@@ -230,7 +230,7 @@ export default function MandiRatesView() {
             <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#64748B] font-semibold">
               COLLECTIVE SELLING DELTA
             </p>
-            <p className={`text-[18px] sm:text-[22px] font-bold mt-0.5 ${advantage >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
+            <p className={`text-[18px] sm:text-[22px] font-bold mt-0.5 ${advantage >= 0 ? 'text-[#166534]' : 'text-[#853953]'}`}>
               {advantage >= 0 ? '+' : ''}₹{Math.round(advantage).toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] sm:text-[12px] text-[#64748B] mt-0.5">
@@ -243,16 +243,16 @@ export default function MandiRatesView() {
       {/* Mobile Card List (< md) */}
       <div className="md:hidden space-y-2.5">
         {filteredRecords.length === 0 ? (
-          <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">
+          <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-8 text-center text-[12px] text-[#6B7280]">
             No mandi records match your filter.
           </div>
         ) : (
           filteredRecords.map(r => (
-            <div key={r.id} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+            <div key={r.id} className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-3 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-[13px] font-semibold text-[#0A0A0A]">
-                    <MapPin size={12} className="text-[#DC2626] shrink-0" />
+                  <div className="flex items-center gap-1 text-[13px] font-semibold text-[#2C2C2C]">
+                    <MapPin size={12} className="text-[#853953] shrink-0" />
                     <span className="truncate">{r.market}</span>
                   </div>
                   <p className="text-[11px] text-[#6B7280] pl-4">
@@ -269,12 +269,12 @@ export default function MandiRatesView() {
 
               <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#F3F4F6]">
                 <div className="min-w-0">
-                  <span className="text-[12px] font-semibold text-[#0A0A0A]">{r.commodity}</span>
+                  <span className="text-[12px] font-semibold text-[#2C2C2C]">{r.commodity}</span>
                   <span className="ml-1.5 inline-block text-[10px] bg-[#F3F4F6] text-[#374151] px-1.5 py-0.5 rounded-[2px]">
                     {r.grade}
                   </span>
                 </div>
-                <div className="text-right font-mono text-[12px] text-[#0A0A0A] shrink-0">
+                <div className="text-right font-mono text-[12px] text-[#2C2C2C] shrink-0">
                   <strong>₹{r.modalPricePerQuintal.toLocaleString('en-IN')}/q</strong>{' '}
                   <span className="text-[11px] text-[#6B7280]">(₹{r.modalPricePerKg}/kg)</span>
                 </div>
@@ -295,7 +295,7 @@ export default function MandiRatesView() {
       </div>
 
       {/* Desktop Mandi Rates Table (>= md) */}
-      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] overflow-x-auto">
         <table className="w-full min-w-[780px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
@@ -326,10 +326,10 @@ export default function MandiRatesView() {
               </tr>
             ) : (
               filteredRecords.map(r => (
-                <tr key={r.id} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+                <tr key={r.id} className="border-b border-[#E5E7EB] hover:bg-[#F3F4F4]">
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0A0A0A]">
-                      <MapPin size={13} className="text-[#DC2626]" />
+                    <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#2C2C2C]">
+                      <MapPin size={13} className="text-[#853953]" />
                       {r.market}
                     </div>
                     <p className="text-[11px] text-[#6B7280] pl-5">
@@ -337,17 +337,17 @@ export default function MandiRatesView() {
                     </p>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="text-[14px] font-medium text-[#0A0A0A]">{r.commodity}</p>
+                    <p className="text-[14px] font-medium text-[#2C2C2C]">{r.commodity}</p>
                     <span className="inline-block text-[11px] bg-[#F3F4F6] text-[#374151] px-2 py-0.5 rounded-[2px] mt-0.5">
                       {r.grade} • {r.unit}
                     </span>
                   </td>
                   <td className="px-4 py-3 font-mono text-[13px] text-[#374151]">
                     ₹{r.minPricePerQuintal.toLocaleString('en-IN')} /{' '}
-                    <strong className="text-[#0A0A0A]">₹{r.modalPricePerQuintal.toLocaleString('en-IN')}</strong> / ₹
+                    <strong className="text-[#2C2C2C]">₹{r.modalPricePerQuintal.toLocaleString('en-IN')}</strong> / ₹
                     {r.maxPricePerQuintal.toLocaleString('en-IN')}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[14px] font-semibold text-[#0A0A0A]">
+                  <td className="px-4 py-3 font-mono text-[14px] font-semibold text-[#2C2C2C]">
                     ₹{r.modalPricePerKg}/kg
                   </td>
                   <td className="px-4 py-3 text-[13px] text-[#991B1B] font-mono">

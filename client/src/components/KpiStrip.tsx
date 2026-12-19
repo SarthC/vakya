@@ -22,14 +22,14 @@ export default function KpiStrip({ todaySales, todayExpenses, netProfit, pending
       {cards.map(card => {
         const Icon = card.icon;
         return (
-          <div key={card.label} className="rounded-[4px] bg-white border border-[#E5E7EB] p-3 sm:p-5">
+          <div key={card.label} className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] p-3 sm:p-5">
             <div className="flex items-center justify-between gap-1">
               <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.08em] text-[#64748B] font-semibold leading-tight">
                 {card.label}
               </p>
               <Icon size={14} className="text-[#94A3B8] shrink-0 hidden sm:block" />
             </div>
-            <p className="text-[18px] sm:text-[28px] font-bold text-[#0A0A0A] mt-1" style={{ color: card.color }}>
+            <p className="text-[18px] sm:text-[28px] font-bold text-[#2C2C2C] mt-1" style={{ color: card.color }}>
               {card.value}
             </p>
           </div>

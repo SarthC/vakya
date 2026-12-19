@@ -142,8 +142,8 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
             onClick={() => setSubTab('stock')}
             className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-[3px] text-[11px] sm:text-[13px] font-semibold transition-colors ${
               subTab === 'stock'
-                ? 'bg-[#DC2626] text-white'
-                : 'bg-white text-[#111827] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
+                ? 'bg-[#853953] text-white'
+                : 'bg-[#F3F4F4] text-[#111827] border border-[#E5E7EB] hover:bg-[#F3F4F4]'
             }`}
           >
             <Package size={13} /> Stock Explorer ({products.length})
@@ -152,8 +152,8 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
             onClick={() => setSubTab('forecast')}
             className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-[3px] text-[11px] sm:text-[13px] font-semibold transition-colors ${
               subTab === 'forecast'
-                ? 'bg-[#DC2626] text-white'
-                : 'bg-white text-[#111827] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
+                ? 'bg-[#853953] text-white'
+                : 'bg-[#F3F4F4] text-[#111827] border border-[#E5E7EB] hover:bg-[#F3F4F4]'
             }`}
           >
             <TrendingUp size={13} /> Demand Forecast
@@ -161,11 +161,11 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
         </div>
 
         {subTab === 'stock' ? (
-          <button onClick={() => setShowAddModal(true)} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
+          <button onClick={() => setShowAddModal(true)} className="bg-[#612D53] hover:bg-[#853953] text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
             <Plus size={13} /> Add Product
           </button>
         ) : (
-          <button onClick={loadForecast} disabled={loadingForecast} className="bg-[#0A0A0A] hover:bg-[#1F2937] disabled:opacity-50 text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
+          <button onClick={loadForecast} disabled={loadingForecast} className="bg-[#2C2C2C] hover:bg-[#2C2C2C] disabled:opacity-50 text-white font-semibold text-[11px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] inline-flex items-center gap-1 transition-colors">
             <RefreshCw size={13} className={loadingForecast ? 'animate-spin' : ''} /> Re-run Model
           </button>
         )}
@@ -174,20 +174,20 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
       {subTab === 'forecast' ? (
         <div className="space-y-6">
           {loadingForecast && !forecast ? (
-            <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-12 flex flex-col items-center justify-center gap-3">
-              <div className="w-8 h-8 rounded-full border-2 border-[#E5E7EB] border-t-[#DC2626] animate-spin" />
+            <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-12 flex flex-col items-center justify-center gap-3">
+              <div className="w-8 h-8 rounded-full border-2 border-[#E5E7EB] border-t-[#853953] animate-spin" />
               <p className="text-[13px] text-[#6B7280]">Running scikit-learn RandomForestRegressor on store history...</p>
             </div>
           ) : forecast ? (
             <>
               {/* Model Telemetry Bar */}
-              <div className="rounded-[4px] border border-[#E5E7EB] bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-6 text-[13px]">
-                  <span><strong className="text-[#0A0A0A]">Model:</strong> <span className="text-[#4B5563]">{forecast.modelInfo.algorithm}</span></span>
-                  <span><strong className="text-[#0A0A0A]">R² Score:</strong> <span className="text-[#166534] font-semibold">{forecast.modelInfo.r2Score}</span></span>
-                  <span><strong className="text-[#0A0A0A]">Training Samples:</strong> <span className="text-[#4B5563]">{forecast.modelInfo.trainingSamples}</span></span>
+                  <span><strong className="text-[#2C2C2C]">Model:</strong> <span className="text-[#4B5563]">{forecast.modelInfo.algorithm}</span></span>
+                  <span><strong className="text-[#2C2C2C]">R² Score:</strong> <span className="text-[#166534] font-semibold">{forecast.modelInfo.r2Score}</span></span>
+                  <span><strong className="text-[#2C2C2C]">Training Samples:</strong> <span className="text-[#4B5563]">{forecast.modelInfo.trainingSamples}</span></span>
                 </div>
-                <span className="bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] text-[12px] font-semibold px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1.5">
+                <span className="bg-[#F3F4F4] text-[#853953] border border-[#FECACA] text-[12px] font-semibold px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1.5">
                   <Clock size={12} /> Active Slot: {forecast.modelInfo.currentSlot}
                 </span>
               </div>
@@ -197,23 +197,23 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
                 {forecast.timeSlotSummary.map(slot => (
                   <div
                     key={slot.slotId}
-                    className={`rounded-[4px] bg-white p-4 border ${
-                      slot.isCurrent ? 'border-[#DC2626]' : 'border-[#E5E7EB]'
+                    className={`rounded-[4px] bg-[#F3F4F4] p-4 border ${
+                      slot.isCurrent ? 'border-[#853953]' : 'border-[#E5E7EB]'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-[11px] uppercase tracking-[0.06em] font-bold text-[#64748B]">{slot.name}</p>
                       {slot.isCurrent && (
-                        <span className="bg-[#DC2626] text-white text-[10px] font-bold px-2 py-0.5 rounded-[3px]">NOW</span>
+                        <span className="bg-[#853953] text-white text-[10px] font-bold px-2 py-0.5 rounded-[3px]">NOW</span>
                       )}
                     </div>
-                    <p className="text-[22px] font-bold text-[#0A0A0A] mb-3">{slot.totalPredictedUnits} <span className="text-[12px] font-normal text-[#6B7280]">units est.</span></p>
+                    <p className="text-[22px] font-bold text-[#2C2C2C] mb-3">{slot.totalPredictedUnits} <span className="text-[12px] font-normal text-[#6B7280]">units est.</span></p>
                     <div className="space-y-1.5 border-t border-[#E5E7EB] pt-2.5">
                       <p className="text-[10px] uppercase tracking-[0.06em] text-[#64748B] font-semibold">TOP SURGING ITEMS</p>
                       {slot.topProducts.map(tp => (
                         <div key={tp.sku} className="flex items-center justify-between text-[12px]">
-                          <span className="text-[#0A0A0A] truncate pr-2">{tp.name}</span>
-                          <span className="font-semibold text-[#DC2626] shrink-0">{tp.qty}</span>
+                          <span className="text-[#2C2C2C] truncate pr-2">{tp.name}</span>
+                          <span className="font-semibold text-[#853953] shrink-0">{tp.qty}</span>
                         </div>
                       ))}
                     </div>
@@ -222,7 +222,7 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
               </div>
 
               {/* Product Demand & Reorder Table */}
-              <div className="rounded-[4px] border border-[#E5E7EB] bg-white overflow-hidden">
+              <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] overflow-hidden">
                 <table className="w-full">
                   <thead>
                     <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
@@ -233,19 +233,19 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
                   </thead>
                   <tbody>
                     {forecast.predictions.map(item => (
-                      <tr key={item.sku} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+                      <tr key={item.sku} className="border-b border-[#E5E7EB] hover:bg-[#F3F4F4]">
                         <td className="px-4 py-3">
-                          <div className="text-[14px] font-medium text-[#0A0A0A]">{item.name}</div>
+                          <div className="text-[14px] font-medium text-[#2C2C2C]">{item.name}</div>
                           <div className="text-[11px] text-[#6B7280]">{item.category}</div>
                         </td>
-                        <td className="px-4 py-3 text-[14px] font-semibold text-[#0A0A0A]">
+                        <td className="px-4 py-3 text-[14px] font-semibold text-[#2C2C2C]">
                           {item.currentStock} {item.unit}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-[13px] font-medium text-[#0A0A0A]">{item.peakTimeSlot}</div>
-                          <div className="text-[11px] text-[#DC2626] font-semibold">{item.peakMultiplier}x surge vs avg</div>
+                          <div className="text-[13px] font-medium text-[#2C2C2C]">{item.peakTimeSlot}</div>
+                          <div className="text-[11px] text-[#853953] font-semibold">{item.peakMultiplier}x surge vs avg</div>
                         </td>
-                        <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">
+                        <td className="px-4 py-3 text-[14px] text-[#2C2C2C]">
                           {item.predictedDailyQty} {item.unit}/day
                         </td>
                         <td className="px-4 py-3 text-[13px] text-[#4B5563]">
@@ -266,7 +266,7 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
                           {item.recommendedReorderQty > 0 ? (
                             <button
                               onClick={() => handleQuickReorder(item.sku, item.recommendedReorderQty)}
-                              className="bg-[#0052FF] hover:bg-[#0041CC] text-white text-[12px] font-semibold px-3 py-1.5 rounded-[3px] transition-colors"
+                              className="bg-[#612D53] hover:bg-[#853953] text-white text-[12px] font-semibold px-3 py-1.5 rounded-[3px] transition-colors"
                             >
                               Restock +{item.recommendedReorderQty}
                             </button>
@@ -287,28 +287,28 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
         {/* Mobile Stock Cards (< md) */}
         <div className="md:hidden space-y-2.5">
           {products.length === 0 ? (
-            <div className="rounded-[4px] border border-[#E5E7EB] bg-white p-8 text-center text-[12px] text-[#6B7280]">
+            <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-8 text-center text-[12px] text-[#6B7280]">
               No products found
             </div>
           ) : products.map(p => (
-            <div key={p.sku} className="rounded-[4px] border border-[#E5E7EB] bg-white p-3 space-y-2">
+            <div key={p.sku} className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-3 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[#0A0A0A] truncate">{p.name}</p>
+                  <p className="text-[13px] font-semibold text-[#2C2C2C] truncate">{p.name}</p>
                   <p className="text-[10px] font-mono text-[#6B7280]">{p.sku} • {p.category}</p>
                 </div>
                 <div className="shrink-0">{getStatusBadge(p)}</div>
               </div>
               <div className="flex items-center justify-between pt-1.5 border-t border-[#F3F4F6] text-[12px]">
                 <span>
-                  <strong className="text-[#0A0A0A]">₹{p.price}</strong>
+                  <strong className="text-[#2C2C2C]">₹{p.price}</strong>
                   <span className="text-[#6B7280]">/{p.unit}</span>
                   <span className="mx-2 text-[#D1D5DB]">|</span>
-                  <span className="font-semibold text-[#0A0A0A]">{p.stockQty} {p.unit}</span>
+                  <span className="font-semibold text-[#2C2C2C]">{p.stockQty} {p.unit}</span>
                 </span>
                 <button
                   onClick={() => setRestockSku(p.sku)}
-                  className="text-[#0052FF] hover:underline text-[12px] font-semibold"
+                  className="text-[#612D53] hover:underline text-[12px] font-semibold"
                 >
                   Restock
                 </button>
@@ -318,7 +318,7 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
         </div>
 
         {/* Desktop Stock Table (>= md) */}
-        <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-white overflow-x-auto">
+        <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] overflow-x-auto">
           <table className="w-full min-w-[720px]">
           <thead>
             <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
@@ -331,16 +331,16 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
             {products.length === 0 ? (
               <tr><td colSpan={8} className="text-center py-12 text-[14px] text-[#6B7280]">No products found</td></tr>
             ) : products.map(p => (
-              <tr key={p.sku} className="border-b border-[#E5E7EB] hover:bg-[#F9FAFB]">
+              <tr key={p.sku} className="border-b border-[#E5E7EB] hover:bg-[#F3F4F4]">
                 <td className="px-4 py-3 text-[13px] font-mono text-[#4B5563]">{p.sku}</td>
-                <td className="px-4 py-3 text-[14px] font-medium text-[#0A0A0A]">{p.name}</td>
+                <td className="px-4 py-3 text-[14px] font-medium text-[#2C2C2C]">{p.name}</td>
                 <td className="px-4 py-3 text-[13px] text-[#6B7280]">{p.category}</td>
                 <td className="px-4 py-3 text-[13px] text-[#6B7280]">{p.unit}</td>
-                <td className="px-4 py-3 text-[14px] text-[#0A0A0A]">₹{p.price}</td>
-                <td className="px-4 py-3 text-[14px] font-semibold text-[#0A0A0A]">{p.stockQty}</td>
+                <td className="px-4 py-3 text-[14px] text-[#2C2C2C]">₹{p.price}</td>
+                <td className="px-4 py-3 text-[14px] font-semibold text-[#2C2C2C]">{p.stockQty}</td>
                 <td className="px-4 py-3">{getStatusBadge(p)}</td>
                 <td className="px-4 py-3">
-                  <button onClick={() => setRestockSku(p.sku)} className="text-[#0052FF] hover:underline text-[13px] font-medium">Restock</button>
+                  <button onClick={() => setRestockSku(p.sku)} className="text-[#612D53] hover:underline text-[13px] font-medium">Restock</button>
                 </td>
               </tr>
             ))}
@@ -353,10 +353,10 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
       {/* Add Product Modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-full max-w-[480px] p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#F3F4F4] rounded-[4px] border border-[#E5E7EB] w-full max-w-[480px] p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-[18px] font-bold text-[#0A0A0A]">Add Product</h3>
-              <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#0A0A0A]"><X size={18} /></button>
+              <h3 className="text-[18px] font-bold text-[#2C2C2C]">Add Product</h3>
+              <button onClick={() => setShowAddModal(false)} className="text-[#6B7280] hover:text-[#2C2C2C]"><X size={18} /></button>
             </div>
             <div className="space-y-3">
               {[
@@ -368,7 +368,7 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
               ].map(f => (
                 <div key={f.key}>
                   <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">{f.label}</label>
-                  <input type={f.type} value={(newProduct as any)[f.key]} onChange={e => setNewProduct(prev => ({ ...prev, [f.key]: e.target.value }))} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+                  <input type={f.type} value={(newProduct as any)[f.key]} onChange={e => setNewProduct(prev => ({ ...prev, [f.key]: e.target.value }))} className="w-full h-[42px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
                 </div>
               ))}
               <div className="grid grid-cols-3 gap-3">
@@ -379,14 +379,14 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
                 ].map(f => (
                   <div key={f.key}>
                     <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">{f.label}</label>
-                    <input type="number" value={(newProduct as any)[f.key]} onChange={e => setNewProduct(prev => ({ ...prev, [f.key]: parseFloat(e.target.value) || 0 }))} className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+                    <input type="number" value={(newProduct as any)[f.key]} onChange={e => setNewProduct(prev => ({ ...prev, [f.key]: parseFloat(e.target.value) || 0 }))} className="w-full h-[42px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
                   </div>
                 ))}
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setShowAddModal(false)} className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
-              <button onClick={handleAddProduct} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Add Product</button>
+              <button onClick={() => setShowAddModal(false)} className="bg-[#F3F4F4] border border-[#E5E7EB] hover:bg-[#F3F4F4] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
+              <button onClick={handleAddProduct} className="bg-[#612D53] hover:bg-[#853953] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Add Product</button>
             </div>
           </div>
         </div>
@@ -395,13 +395,13 @@ export default function InventoryView({ onRefresh }: InventoryViewProps) {
       {/* Restock Modal */}
       {restockSku && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-[4px] border border-[#E5E7EB] w-[360px] p-6">
-            <h3 className="text-[18px] font-bold text-[#0A0A0A] mb-4">Restock {restockSku}</h3>
+          <div className="bg-[#F3F4F4] rounded-[4px] border border-[#E5E7EB] w-[360px] p-6">
+            <h3 className="text-[18px] font-bold text-[#2C2C2C] mb-4">Restock {restockSku}</h3>
             <label className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold">Add Quantity</label>
-            <input type="number" value={restockQty} onChange={e => setRestockQty(e.target.value)} placeholder="e.g. 10" className="w-full h-[42px] bg-white border border-[#D1D5DB] focus:border-[#0A0A0A] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
+            <input type="number" value={restockQty} onChange={e => setRestockQty(e.target.value)} placeholder="e.g. 10" className="w-full h-[42px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 text-[14px] mt-1" />
             <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => { setRestockSku(null); setRestockQty(''); }} className="bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
-              <button onClick={handleRestock} className="bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Restock</button>
+              <button onClick={() => { setRestockSku(null); setRestockQty(''); }} className="bg-[#F3F4F4] border border-[#E5E7EB] hover:bg-[#F3F4F4] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px]">Cancel</button>
+              <button onClick={handleRestock} className="bg-[#612D53] hover:bg-[#853953] text-white font-semibold text-[13px] px-4 py-2 rounded-[3px]">Restock</button>
             </div>
           </div>
         </div>

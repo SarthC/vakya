@@ -3,9 +3,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        crimson: { DEFAULT: '#DC2626', hover: '#B91C1C' },
-        cobalt: { DEFAULT: '#0052FF', hover: '#0041CC' },
-        pitch: '#0A0A0A',
+        crimson: { DEFAULT: '#853953', hover: '#612D53' },
+        cobalt: { DEFAULT: '#612D53', hover: '#853953' },
+        pitch: '#2C2C2C',
       },
       fontFamily: {
         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],

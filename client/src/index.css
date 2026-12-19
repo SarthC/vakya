@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 body {
-  background-color: #ffffff;
+  background-color: #F3F4F4;
   background-image:
-    linear-gradient(to right, #f1f5f9 1px, transparent 1px),
-    linear-gradient(to bottom, #f1f5f9 1px, transparent 1px);
+    linear-gradient(to right, #853953 1px, transparent 1px),
+    linear-gradient(to bottom, #853953 1px, transparent 1px);
   background-size: 48px 48px;
-  color: #0a0a0a;
+  color: #2C2C2C;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
