@@ -20,7 +20,7 @@ const tabs: Array<{ id: TabName; label: string; icon: React.ElementType }> = [
 
 export default function Navbar({ activeTab, setActiveTab, gmailConnected, onNewBill }: NavbarProps) {
   return (
-    <header className="bg-[#F3F4F4] border-b border-[#E5E7EB] sticky top-0 z-50">
+    <header className="bg-[#F3F4F4] border-b border-[#612D53] sticky top-0 z-50">
       <div className="h-12 sm:h-16 flex items-center justify-between px-3 sm:px-6 gap-2">
         {/* Left: Brand */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">

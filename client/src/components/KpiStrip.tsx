@@ -22,7 +22,7 @@ export default function KpiStrip({ todaySales, todayExpenses, netProfit, pending
       {cards.map(card => {
         const Icon = card.icon;
         return (
-          <div key={card.label} className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] p-3 sm:p-5">
+          <div key={card.label} className="rounded-[4px] bg-[#F3F4F4] border-2 border-[#612D53] p-3 sm:p-5">
             <div className="flex items-center justify-between gap-1">
               <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.06em] sm:tracking-[0.08em] text-[#64748B] font-semibold leading-tight">
                 {card.label}

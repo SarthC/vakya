@@ -106,9 +106,9 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#F3F4F4] rounded-[4px] border border-[#E5E7EB] w-full max-w-[480px] max-h-[90vh] overflow-y-auto">
+      <div className="bg-[#F3F4F4] rounded-[4px] border-2 border-[#612D53] w-full max-w-[480px] max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-[#E5E7EB]">
+        <div className="flex items-center justify-between p-5 border-b border-[#612D53]">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#853953]">SLICE UPI PAYMENT</p>
             <h2 className="text-[20px] font-bold text-[#2C2C2C] mt-0.5">{bill.billNumber}</h2>
@@ -126,7 +126,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
             <>
               {/* QR Code */}
               <div className="flex flex-col items-center gap-4">
-                <div className="p-4 bg-[#F3F4F4] border border-[#E5E7EB] rounded-[4px]">
+                <div className="p-4 bg-[#F3F4F4] border-2 border-[#612D53] rounded-[4px]">
                   <QRCodeSVG value={bill.upiUri || ''} size={200} />
                 </div>
                 <div className="text-center">
@@ -138,9 +138,9 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
               </div>
 
               {/* Gmail Verification */}
-              <div className="rounded-[4px] border border-[#E5E7EB] p-4">
+              <div className="rounded-[4px] border-2 border-[#612D53] p-4">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-8 h-8 rounded-full border-2 border-[#E5E7EB] border-t-[#853953] animate-spin" />
+                  <div className="w-8 h-8 rounded-full border-2 border-[#612D53] border-t-[#853953] animate-spin" />
                   <div>
                     <p className="text-[13px] font-semibold text-[#2C2C2C]">Scanning Gmail for payment...</p>
                     <p className="text-[12px] text-[#6B7280]">Auto-polling every 3 seconds for Slice credit email</p>
@@ -158,7 +158,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
                   </button>
                   <button
                     onClick={handleSimulate}
-                    className="bg-[#F3F4F4] border border-[#D1D5DB] hover:bg-[#F3F4F4] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px] transition-colors"
+                    className="bg-[#F3F4F4] border-2 border-[#2C2C2C] hover:bg-[#F3F4F4] text-[#4B5563] font-medium text-[13px] px-4 py-2 rounded-[3px] transition-colors"
                   >
                     Simulate Email Alert
                   </button>
@@ -192,7 +192,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
                     value={receiptEmail}
                     onChange={e => setReceiptEmail(e.target.value)}
                     placeholder="Buyer Gmail for PDF receipt..."
-                    className="flex-1 h-[38px] bg-[#F3F4F4] border border-[#D1D5DB] rounded-[3px] px-3 text-[13px] focus:border-[#2C2C2C] focus:outline-none"
+                    className="flex-1 h-[38px] bg-[#F3F4F4] border-2 border-[#2C2C2C] rounded-[3px] px-3 text-[13px] focus:border-[#2C2C2C] focus:outline-none"
                   />
                   <button
                     onClick={handleSendPdfEmail}
@@ -213,7 +213,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
                     href={`/api/bills/${bill._id}/receipt.pdf`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full bg-[#F3F4F4] border border-[#D1D5DB] hover:bg-[#F3F4F4] text-[#2C2C2C] font-semibold text-[13px] px-4 py-2.5 rounded-[3px] inline-flex items-center justify-center gap-2 transition-colors"
+                    className="w-full bg-[#F3F4F4] border-2 border-[#2C2C2C] hover:bg-[#F3F4F4] text-[#2C2C2C] font-semibold text-[13px] px-4 py-2.5 rounded-[3px] inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <FileText size={14} /> Download PDF Receipt
                   </a>

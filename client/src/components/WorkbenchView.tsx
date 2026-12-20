@@ -537,7 +537,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
       )}
 
       {/* Live Reference Mandi Rates Banner */}
-      <div className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] px-3 sm:px-5 py-2.5 sm:py-3.5 mb-4 sm:mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sm:gap-3">
+      <div className="rounded-[4px] bg-[#F3F4F4] border-2 border-[#612D53] px-3 sm:px-5 py-2.5 sm:py-3.5 mb-4 sm:mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sm:gap-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[#16A34A] shrink-0" />
@@ -607,7 +607,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
       </div>
 
       {/* Segmented Input Card */}
-      <div className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] p-3 sm:p-6 mb-4 sm:mb-6">
+      <div className="rounded-[4px] bg-[#F3F4F4] border-2 border-[#612D53] p-3 sm:p-6 mb-4 sm:mb-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-5">
           <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {[
@@ -621,7 +621,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 className={`px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-[3px] text-[11px] sm:text-[13px] font-semibold transition-colors ${
                   inputMode === mode.id
                     ? 'bg-[#853953] text-white'
-                    : 'bg-[#F3F4F4] text-[#111827] border border-[#E5E7EB] hover:bg-[#F3F4F4]'
+                    : 'bg-[#F3F4F4] text-[#111827] border-2 border-[#612D53] hover:bg-[#F3F4F4]'
                 }`}
               >
                 {mode.label}
@@ -631,7 +631,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
           <div className="flex items-center gap-2.5 flex-wrap">
             {/* Multilingual Voice & Agent Selector */}
-            <div className="inline-flex items-center rounded-[3px] border border-[#E5E7EB] bg-[#F3F4F4] p-0.5">
+            <div className="inline-flex items-center rounded-[3px] border-2 border-[#612D53] bg-[#F3F4F4] p-0.5">
               <span className="inline-flex items-center gap-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 <Languages size={12} />
               </span>
@@ -656,7 +656,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-[3px] text-[11px] sm:text-[12px] font-semibold border transition-colors ${
                   handsFree
                     ? 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]'
-                    : 'bg-[#F3F4F4] text-[#4B5563] border-[#E5E7EB]'
+                    : 'bg-[#F3F4F4] text-[#4B5563] border-[#612D53]'
                 }`}
               >
                 <Radio size={13} />
@@ -700,7 +700,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
               {isListening ? 'Stop Counter Mic' : 'Start Autonomous Mic'}
             </button>
 
-            <div className="flex-1 min-h-[36px] sm:min-h-[42px] py-1.5 sm:py-2 bg-[#F3F4F4] border border-[#D1D5DB] rounded-[3px] px-3 sm:px-3.5 flex items-center justify-between gap-2 text-[12px] sm:text-[14px]">
+            <div className="flex-1 min-h-[36px] sm:min-h-[42px] py-1.5 sm:py-2 bg-[#F3F4F4] border-2 border-[#2C2C2C] rounded-[3px] px-3 sm:px-3.5 flex items-center justify-between gap-2 text-[12px] sm:text-[14px]">
               <span className={transcript ? 'text-[#2C2C2C]' : 'text-[#6B7280]'}>
                 {transcript ||
                   (isSpeaking
@@ -751,7 +751,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                   className={`text-left px-3.5 py-2.5 rounded-[3px] text-[13px] transition-colors ${
                     selectedScenario === idx
                       ? 'bg-[#F3F4F4] text-[#853953] border border-[#FECACA] font-semibold'
-                      : 'bg-[#F3F4F4] border border-[#E5E7EB] text-[#374151] hover:bg-[#F3F4F4]'
+                      : 'bg-[#F3F4F4] border-2 border-[#612D53] text-[#374151] hover:bg-[#F3F4F4]'
                   }`}
                 >
                   <span className="text-[11px] text-[#64748B] font-semibold">TEST {idx + 1}:</span> {scenario}
@@ -782,7 +782,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 }
               }}
               placeholder="Type Hinglish command... e.g. 'do kilo atta', 'Ramesh ke naam pe bill', 'UPI QR dikhao'"
-              className="flex-1 min-h-[42px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 py-2 text-[14px]"
+              className="flex-1 min-h-[42px] bg-[#F3F4F4] border-2 border-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3.5 py-2 text-[14px]"
             />
             <button
               onClick={() => {
@@ -800,7 +800,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
         {/* Processing Spinner */}
         {isProcessing && (
           <div className="flex items-center gap-3 mt-4 text-[13px] text-[#6B7280]">
-            <div className="w-5 h-5 rounded-full border-2 border-[#E5E7EB] border-t-[#853953] animate-spin" />
+            <div className="w-5 h-5 rounded-full border-2 border-[#612D53] border-t-[#853953] animate-spin" />
             Processing command through Vakya AI...
           </div>
         )}
@@ -808,7 +808,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
       {/* TTS Reply Banner */}
       {ttsReply && (
-        <div className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] p-3 sm:p-4 mb-4 sm:mb-6 flex items-center justify-between gap-2.5 sm:gap-3">
+        <div className="rounded-[4px] bg-[#F3F4F4] border-2 border-[#612D53] p-3 sm:p-4 mb-4 sm:mb-6 flex items-center justify-between gap-2.5 sm:gap-3">
           <div>
             <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] text-[#853953] font-bold mb-0.5 sm:mb-1">VAKYA SAYS</p>
             <p className="text-[12px] sm:text-[14px] text-[#2C2C2C]">{ttsReply}</p>
@@ -824,7 +824,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             )}
             <button
               onClick={() => speak(ttsReply)}
-              className="bg-[#F3F4F4] border border-[#E5E7EB] hover:bg-[#F3F4F4] text-[#4B5563] p-2 rounded-[3px] transition-colors"
+              className="bg-[#F3F4F4] border-2 border-[#612D53] hover:bg-[#F3F4F4] text-[#4B5563] p-2 rounded-[3px] transition-colors"
             >
               <Volume2 size={16} />
             </button>
@@ -865,8 +865,8 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
       )}
 
       {/* Active Cart + Manual Quick-Fix Bar */}
-      <div className="rounded-[4px] bg-[#F3F4F4] border border-[#E5E7EB] overflow-hidden">
-        <div className="p-3 sm:p-4 border-b border-[#E5E7EB] flex items-center justify-between flex-wrap gap-2.5 sm:gap-3">
+      <div className="rounded-[4px] bg-[#F3F4F4] border-2 border-[#612D53] overflow-hidden">
+        <div className="p-3 sm:p-4 border-b border-[#612D53] flex items-center justify-between flex-wrap gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2 flex-wrap">
             <ShoppingCart size={15} className="text-[#2C2C2C]" />
             <h3 className="text-[13px] sm:text-[15px] font-semibold text-[#2C2C2C]">Active Cart</h3>
@@ -888,7 +888,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
               className={`text-[11px] sm:text-[12px] font-semibold px-2 sm:px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1 border transition-colors ${
                 billStage === 'AWAITING_CUSTOMER_NAME' || billStage === 'AWAITING_CUSTOMER_PHONE'
                   ? 'bg-[#F3F4F4] text-[#853953] border-[#FECACA]'
-                  : 'bg-[#F3F4F4] text-[#374151] border-[#D1D5DB] hover:bg-[#F3F4F4]'
+                  : 'bg-[#F3F4F4] text-[#374151] border-[#2C2C2C] hover:bg-[#F3F4F4]'
               }`}
             >
               <UserPlus size={11} /> {customerName ? 'Edit Buyer' : 'Add Buyer Manually'}
@@ -901,7 +901,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
               <select
                 value={manualSku}
                 onChange={e => setManualSku(e.target.value)}
-                className="flex-1 sm:flex-initial min-w-0 h-[30px] sm:h-[34px] bg-[#F3F4F4] border border-[#D1D5DB] rounded-[3px] px-2 sm:px-2.5 text-[11px] sm:text-[12px] text-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none"
+                className="flex-1 sm:flex-initial min-w-0 h-[30px] sm:h-[34px] bg-[#F3F4F4] border-2 border-[#2C2C2C] rounded-[3px] px-2 sm:px-2.5 text-[11px] sm:text-[12px] text-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none"
               >
                 {catalog.map(p => (
                   <option key={p.sku} value={p.sku}>
@@ -915,7 +915,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 step="0.25"
                 value={manualQty}
                 onChange={e => setManualQty(e.target.value)}
-                className="w-14 sm:w-16 h-[30px] sm:h-[34px] bg-[#F3F4F4] border border-[#D1D5DB] rounded-[3px] px-2 text-[11px] sm:text-[12px] text-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none"
+                className="w-14 sm:w-16 h-[30px] sm:h-[34px] bg-[#F3F4F4] border-2 border-[#2C2C2C] rounded-[3px] px-2 text-[11px] sm:text-[12px] text-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none"
               />
               <button
                 onClick={handleManualAdd}
@@ -929,7 +929,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
         {/* Manual Buyer Details Form */}
         {showManualBuyer && (
-          <form onSubmit={handleSaveManualBuyer} className="p-4 bg-[#F8FAFC] border-b border-[#E5E7EB] space-y-3">
+          <form onSubmit={handleSaveManualBuyer} className="p-4 bg-[#F8FAFC] border-b border-[#612D53] space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-[11px] uppercase tracking-[0.08em] text-[#64748B] font-bold">
                 MANUAL BUYER DETAILS (FOR ORDER & PDF GMAIL RECEIPT)
@@ -948,21 +948,21 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 value={manualBuyerName}
                 onChange={e => setManualBuyerName(e.target.value)}
                 placeholder="Buyer / FPO Name *"
-                className="h-[36px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3 text-[13px]"
+                className="h-[36px] bg-[#F3F4F4] border-2 border-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3 text-[13px]"
               />
               <input
                 type="tel"
                 value={manualBuyerPhone}
                 onChange={e => setManualBuyerPhone(e.target.value)}
                 placeholder="10-digit Phone *"
-                className="h-[36px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3 text-[13px]"
+                className="h-[36px] bg-[#F3F4F4] border-2 border-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3 text-[13px]"
               />
               <input
                 type="email"
                 value={manualBuyerEmail}
                 onChange={e => setManualBuyerEmail(e.target.value)}
                 placeholder="Buyer Gmail (for PDF receipt)"
-                className="h-[36px] bg-[#F3F4F4] border border-[#D1D5DB] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3 text-[13px]"
+                className="h-[36px] bg-[#F3F4F4] border-2 border-[#2C2C2C] focus:border-[#2C2C2C] focus:outline-none rounded-[3px] px-3 text-[13px]"
               />
               <button
                 type="submit"
@@ -986,7 +986,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px]">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
+                <tr className="bg-[#F8FAFC] border-b border-[#612D53]">
                   <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">ITEM</th>
                   <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">QTY</th>
                   <th className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">PRICE</th>
@@ -997,7 +997,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
               </thead>
               <tbody>
                 {cart.map((item, idx) => (
-                  <tr key={idx} className="border-b border-[#E5E7EB]">
+                  <tr key={idx} className="border-b border-[#612D53]">
                     <td className="px-4 py-3 text-[14px] text-[#2C2C2C]">{item.name}</td>
                     <td className="px-4 py-3 text-[14px] text-[#2C2C2C]">
                       {item.qty} {item.unit}
@@ -1047,7 +1047,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             </div>
 
             {/* Totals */}
-            <div className="p-4 border-t border-[#E5E7EB] space-y-2">
+            <div className="p-4 border-t border-[#612D53] space-y-2">
               <div className="flex justify-between text-[14px]">
                 <span className="text-[#6B7280]">Subtotal</span>
                 <span className="font-semibold text-[#2C2C2C]">₹{billSubtotal}</span>
@@ -1058,14 +1058,14 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                   <span className="font-semibold text-[#92400E]">+ ₹{previousKhata}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[16px] font-bold border-t border-[#E5E7EB] pt-2">
+              <div className="flex justify-between text-[16px] font-bold border-t border-[#612D53] pt-2">
                 <span>Grand Total</span>
                 <span>₹{grandTotal}</span>
               </div>
             </div>
 
             {/* Checkout Buttons */}
-            <div className="p-3 sm:p-4 border-t border-[#E5E7EB] flex flex-wrap gap-2 sm:gap-3">
+            <div className="p-3 sm:p-4 border-t border-[#612D53] flex flex-wrap gap-2 sm:gap-3">
               <button
                 onClick={() => handleCheckout('UPI')}
                 className="bg-[#853953] hover:bg-[#612D53] text-white font-semibold text-[12px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] transition-colors"

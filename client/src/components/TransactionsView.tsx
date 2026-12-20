@@ -50,11 +50,11 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
       {/* Mobile Card List (< md) */}
       <div className="md:hidden space-y-2.5">
         {bills.length === 0 ? (
-          <div className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-8 text-center text-[12px] text-[#6B7280]">
+          <div className="rounded-[4px] border-2 border-[#612D53] bg-[#F3F4F4] p-8 text-center text-[12px] text-[#6B7280]">
             No transactions found
           </div>
         ) : bills.map(bill => (
-          <div key={bill._id || bill.billNumber} className="rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] p-3 space-y-2">
+          <div key={bill._id || bill.billNumber} className="rounded-[4px] border-2 border-[#612D53] bg-[#F3F4F4] p-3 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold text-[#2C2C2C] truncate">{bill.customerName}</p>
@@ -77,10 +77,10 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
       </div>
 
       {/* Desktop Table (>= md) */}
-      <div className="hidden md:block rounded-[4px] border border-[#E5E7EB] bg-[#F3F4F4] overflow-x-auto">
+      <div className="hidden md:block rounded-[4px] border-2 border-[#612D53] bg-[#F3F4F4] overflow-x-auto">
         <table className="w-full min-w-[700px]">
           <thead>
-            <tr className="bg-[#F8FAFC] border-b border-[#E5E7EB]">
+            <tr className="bg-[#F8FAFC] border-b border-[#612D53]">
               {['BILL ID', 'CUSTOMER', 'ITEMS', 'AMOUNT (₹)', 'PAYMENT', 'STATUS', 'DATE'].map(h => (
                 <th key={h} className="text-[11px] uppercase tracking-[0.05em] text-[#64748B] font-semibold text-left px-4 py-3">{h}</th>
               ))}
@@ -90,7 +90,7 @@ export default function TransactionsView({ onRefresh }: TransactionsViewProps) {
             {bills.length === 0 ? (
               <tr><td colSpan={7} className="text-center py-12 text-[14px] text-[#6B7280]">No transactions found</td></tr>
             ) : bills.map(bill => (
-              <tr key={bill._id || bill.billNumber} className="border-b border-[#E5E7EB] hover:bg-[#F3F4F4]">
+              <tr key={bill._id || bill.billNumber} className="border-b border-[#612D53] hover:bg-[#F3F4F4]">
                 <td className="px-4 py-3 text-[13px] font-mono text-[#4B5563]">{bill.billNumber}</td>
                 <td className="px-4 py-3 text-[14px] text-[#2C2C2C]">{bill.customerName}</td>
                 <td className="px-4 py-3 text-[13px] text-[#6B7280]">
