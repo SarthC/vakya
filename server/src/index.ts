@@ -12,6 +12,7 @@ import inventoryRoutes from './routes/inventory';
 import expenseRoutes from './routes/expenses';
 import customerRoutes from './routes/customers';
 import mandiRoutes from './routes/mandi';
+import voiceRoutes from './routes/voice';
 import Customer from './models/Customer';
 import Bill from './models/Bill';
 import Expense from './models/Expense';
@@ -55,6 +56,7 @@ app.use('/api/inventory', inventoryRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/mandi', mandiRoutes);
+app.use('/api/voice', voiceRoutes);
 
 // Dashboard summary
 app.get('/api/dashboard/summary', async (_req, res) => {
