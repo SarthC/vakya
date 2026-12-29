@@ -48,6 +48,28 @@ export function getInvalidPhoneReply(language: AgentLanguage): string {
   return 'Kripya 10 digit contact number bataiye, ya skip boliye.';
 }
 
+export function getAskEmailReply(language: AgentLanguage, name: string): string {
+  if (language === 'en') {
+    return `${name} saved. Please tell me the buyer Gmail for the PDF receipt, type it manually, or say skip.`;
+  }
+  if (language === 'mr') {
+    return `${name} जतन झाले. PDF पावतीसाठी खरेदीदाराचा Gmail सांगा, स्वतः टाइप करा किंवा skip म्हणा.`;
+  }
+  return `${name} save ho gaya. PDF bill bhejne ke liye buyer ka Gmail bataiye, manually type karein, ya skip boliye.`;
+}
+
+export function getInvalidEmailReply(language: AgentLanguage): string {
+  if (language === 'en') return 'Please tell me a valid Gmail address, type it manually, or say skip.';
+  if (language === 'mr') return 'कृपया वैध Gmail पत्ता सांगा, स्वतः टाइप करा किंवा skip म्हणा.';
+  return 'Kripya sahi Gmail address bataiye, manually type karein, ya skip boliye.';
+}
+
+export function getEmailSavedReply(language: AgentLanguage, email: string): string {
+  if (language === 'en') return `Saved Gmail ${email} for PDF receipts. Now tell me the produce items.`;
+  if (language === 'mr') return `PDF पावतीसाठी ${email} जतन केले आहे. आता माल सांगा.`;
+  return `PDF bill ke liye ${email} save ho gaya hai. Ab produce items bataiye.`;
+}
+
 export function getAskCustomerFallback(language: AgentLanguage): string {
   if (language === 'en') return 'Please tell me the buyer name or phone number.';
   if (language === 'mr') return 'कृपया खरेदीदाराचे नाव किंवा फोन नंबर सांगा.';

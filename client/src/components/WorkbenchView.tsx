@@ -86,13 +86,16 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
   const [savingBuyer, setSavingBuyer] = useState(false);
   const [buyerFormError, setBuyerFormError] = useState('');
   const [lastReceiptBill, setLastReceiptBill] = useState<Bill | null>(null);
+  const [bannerReceiptEmail, setBannerReceiptEmail] = useState('');
+  const [sendingBannerEmail, setSendingBannerEmail] = useState(false);
+  const [bannerEmailMsg, setBannerEmailMsg] = useState('');
   const [currentBill, setCurrentBill] = useState<Bill | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [awaitingPaymentMode, setAwaitingPaymentMode] = useState(false);
   const awaitingPaymentRef = useRef(false);
   awaitingPaymentRef.current = awaitingPaymentMode;
   const [billStage, setBillStage] = useState<
-    'IDLE' | 'AWAITING_CUSTOMER_NAME' | 'AWAITING_CUSTOMER_PHONE' | 'ADDING_PRODUCTS' | 'AWAITING_PAYMENT_MODE'
+    'IDLE' | 'AWAITING_CUSTOMER_NAME' | 'AWAITING_CUSTOMER_PHONE' | 'AWAITING_CUSTOMER_EMAIL' | 'ADDING_PRODUCTS' | 'AWAITING_PAYMENT_MODE'
   >('IDLE');
   const billStageRef = useRef(billStage);
   billStageRef.current = billStage;
@@ -207,6 +210,8 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           setTtsReply(msg);
           speak(msg);
           setLastReceiptBill(bill);
+          setBannerReceiptEmail(bill.customerEmail || '');
+          setBannerEmailMsg('');
           setCart([]);
           setCustomerName('');
           setCustomerPhone('');
@@ -249,7 +254,9 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             ? 'NAME'
             : billStageRef.current === 'AWAITING_CUSTOMER_PHONE'
               ? 'PHONE'
-              : undefined;
+              : billStageRef.current === 'AWAITING_CUSTOMER_EMAIL'
+                ? 'EMAIL'
+                : undefined;
 
         const res = await fetch('/api/agent/command', {
           method: 'POST',
@@ -259,6 +266,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             currentCart: cartRef.current,
             customerStep,
             pendingCustomerName: customerRef.current.customerName || undefined,
+            pendingCustomerPhone: customerRef.current.customerPhone || undefined,
             language: languageRef.current,
           }),
         });
@@ -292,10 +300,17 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           setCustomerPhone(data.customerPhone);
           setManualBuyerPhone(data.customerPhone);
         }
+        if (data.customerEmail) {
+          setCustomerEmail(data.customerEmail);
+          setManualBuyerEmail(data.customerEmail);
+        }
         if (typeof data.previousKhata === 'number') setPreviousKhata(data.previousKhata);
 
         if (data.customerStepNext === 'PHONE') {
           setBillStage('AWAITING_CUSTOMER_PHONE');
+          setShowManualBuyer(true);
+        } else if (data.customerStepNext === 'EMAIL') {
+          setBillStage('AWAITING_CUSTOMER_EMAIL');
           setShowManualBuyer(true);
         } else if (data.customerStepNext === 'DONE') {
           setBillStage('ADDING_PRODUCTS');
@@ -814,7 +829,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
             <p className="text-[12px] sm:text-[14px] text-[#2C2C2C]">{ttsReply}</p>
           </div>
           <div className="flex items-center gap-2">
-            {(billStage === 'AWAITING_CUSTOMER_NAME' || billStage === 'AWAITING_CUSTOMER_PHONE') && (
+            {(billStage === 'AWAITING_CUSTOMER_NAME' || billStage === 'AWAITING_CUSTOMER_PHONE' || billStage === 'AWAITING_CUSTOMER_EMAIL') && (
               <button
                 onClick={() => setShowManualBuyer(true)}
                 className="bg-[#612D53] hover:bg-[#853953] text-white font-semibold text-[12px] px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
@@ -834,33 +849,75 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
 
       {/* Last Receipt Banner (Cash / Khata) */}
       {lastReceiptBill && (
-        <div className="rounded-[4px] bg-[#F0FDF4] border border-[#BBF7D0] px-4 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[13px] text-[#166534]">
-            <strong>{lastReceiptBill.billNumber}</strong> ({lastReceiptBill.status})
-            {lastReceiptBill.emailReceiptSent && lastReceiptBill.customerEmail
-              ? ` • PDF receipt emailed to ${lastReceiptBill.customerEmail}`
-              : lastReceiptBill.emailReceiptError
-                ? ` • Email failed: ${lastReceiptBill.emailReceiptError}`
-                : ''}
-          </div>
-          <div className="flex items-center gap-2">
-            {lastReceiptBill._id && (
-              <a
-                href={`/api/bills/${lastReceiptBill._id}/receipt.pdf`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-[#F3F4F4] border border-[#BBF7D0] hover:bg-[#DCFCE7] text-[#166534] font-semibold text-[12px] px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+        <div className="rounded-[4px] bg-[#F0FDF4] border border-[#BBF7D0] px-4 py-3 mb-6 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-[13px] text-[#166534]">
+              <strong>{lastReceiptBill.billNumber}</strong> ({lastReceiptBill.status})
+              {lastReceiptBill.emailReceiptSent && lastReceiptBill.customerEmail
+                ? ` • PDF receipt emailed to ${lastReceiptBill.customerEmail}`
+                : lastReceiptBill.emailReceiptError
+                  ? ` • Email failed: ${lastReceiptBill.emailReceiptError}`
+                  : ''}
+            </div>
+            <div className="flex items-center gap-2">
+              {lastReceiptBill._id && (
+                <a
+                  href={`/api/bills/${lastReceiptBill._id}/receipt.pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-[#F3F4F4] border border-[#BBF7D0] hover:bg-[#DCFCE7] text-[#166534] font-semibold text-[12px] px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <FileText size={13} /> Download PDF Receipt
+                </a>
+              )}
+              <button
+                onClick={() => setLastReceiptBill(null)}
+                className="text-[12px] text-[#6B7280] hover:text-[#2C2C2C] px-2"
               >
-                <FileText size={13} /> Download PDF Receipt
-              </a>
-            )}
-            <button
-              onClick={() => setLastReceiptBill(null)}
-              className="text-[12px] text-[#6B7280] hover:text-[#2C2C2C] px-2"
-            >
-              Dismiss
-            </button>
+                Dismiss
+              </button>
+            </div>
           </div>
+
+          {lastReceiptBill._id && (
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#BBF7D0]">
+              <input
+                type="email"
+                value={bannerReceiptEmail}
+                onChange={e => setBannerReceiptEmail(e.target.value)}
+                placeholder="Enter buyer Gmail to send PDF receipt..."
+                className="flex-1 min-w-[200px] h-[34px] bg-white border border-[#BBF7D0] rounded-[3px] px-3 text-[12px] text-[#0A0A0A] focus:outline-none"
+              />
+              <button
+                onClick={async () => {
+                  if (!bannerReceiptEmail.trim() || !lastReceiptBill._id) return;
+                  setSendingBannerEmail(true);
+                  setBannerEmailMsg('');
+                  try {
+                    const res = await fetch(`/api/bills/${lastReceiptBill._id}/send-receipt`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ email: bannerReceiptEmail.trim() }),
+                    });
+                    const data = await res.json();
+                    if (data.sent) {
+                      setBannerEmailMsg(`PDF receipt emailed to ${bannerReceiptEmail.trim()}`);
+                    } else {
+                      setBannerEmailMsg(data.error || 'Could not send email.');
+                    }
+                  } catch {
+                    setBannerEmailMsg('Failed to send PDF receipt.');
+                  }
+                  setSendingBannerEmail(false);
+                }}
+                disabled={sendingBannerEmail || !bannerReceiptEmail.trim()}
+                className="bg-[#166534] hover:bg-[#15803D] disabled:opacity-50 text-white font-semibold text-[12px] px-3 h-[34px] rounded-[3px] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Send size={12} /> {sendingBannerEmail ? 'Sending...' : 'Email PDF'}
+              </button>
+              {bannerEmailMsg && <span className="text-[12px] text-[#166534] font-medium">{bannerEmailMsg}</span>}
+            </div>
+          )}
         </div>
       )}
 
@@ -886,7 +943,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 setShowManualBuyer(prev => !prev);
               }}
               className={`text-[11px] sm:text-[12px] font-semibold px-2 sm:px-2.5 py-1 rounded-[3px] inline-flex items-center gap-1 border transition-colors ${
-                billStage === 'AWAITING_CUSTOMER_NAME' || billStage === 'AWAITING_CUSTOMER_PHONE'
+                billStage === 'AWAITING_CUSTOMER_NAME' || billStage === 'AWAITING_CUSTOMER_PHONE' || billStage === 'AWAITING_CUSTOMER_EMAIL'
                   ? 'bg-[#F3F4F4] text-[#853953] border-[#FECACA]'
                   : 'bg-[#F3F4F4] text-[#374151] border-[#2C2C2C] hover:bg-[#F3F4F4]'
               }`}

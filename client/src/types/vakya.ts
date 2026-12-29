@@ -63,21 +63,22 @@ export interface Expense {
 
 export interface AgentResponse {
   intent:
-    | 'CREATE_BILL'
-    | 'REMOVE_ITEM'
-    | 'CLEAR_CART'
-    | 'ATTACH_CUSTOMER'
-    | 'ASK_PAYMENT_MODE'
-    | 'CHECKOUT_BILL'
-    | 'SWAP_SUBSTITUTE'
-    | 'LOG_EXPENSE'
-    | 'KHATA_PAYMENT'
-    | 'RESTOCK_ITEM'
-    | 'STORE_QUERY';
+  | 'CREATE_BILL'
+  | 'REMOVE_ITEM'
+  | 'CLEAR_CART'
+  | 'ATTACH_CUSTOMER'
+  | 'ASK_PAYMENT_MODE'
+  | 'CHECKOUT_BILL'
+  | 'SWAP_SUBSTITUTE'
+  | 'LOG_EXPENSE'
+  | 'KHATA_PAYMENT'
+  | 'RESTOCK_ITEM'
+  | 'STORE_QUERY';
   customerName?: string | null;
   customerPhone?: string | null;
+  customerEmail?: string | null;
   customerCreated?: boolean;
-  customerStepNext?: 'PHONE' | 'DONE';
+  customerStepNext?: 'PHONE' | 'EMAIL' | 'DONE';
   paymentMode?: 'UPI' | 'CASH' | 'KHATA' | null;
   items?: Array<{ matchedSku: string; qty: number }>;
   removeSku?: string | null;

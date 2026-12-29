@@ -8,6 +8,9 @@ import {
   getCustomerAddedReply,
   getAskPhoneReply,
   getInvalidPhoneReply,
+  getAskEmailReply,
+  getInvalidEmailReply,
+  getEmailSavedReply,
   getAskCustomerFallback,
   getRealizationSummaryReply,
 } from '../services/i18n';
@@ -70,9 +73,21 @@ async function findOrCreateCustomer(customerName: string | null, customerPhone: 
   return { customer, created: false };
 }
 
+function parseSpokenEmail(text: string): string | null {
+  const normalized = text
+    .toLowerCase()
+    .replace(/\b(at the rate|at)\b/g, '@')
+    .replace(/\b(dot|point)\b/g, '.')
+    .replace(/\s*@\s*/g, '@')
+    .replace(/\s*\.\s*/g, '.')
+    .replace(/\s+/g, '');
+  const match = normalized.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+  return match ? match[0].toLowerCase() : null;
+}
+
 router.post('/command', async (req: Request, res: Response) => {
   try {
-    const { transcript, currentCart, paymentMode, customerStep, pendingCustomerName, language: rawLang } = req.body;
+    const { transcript, currentCart, paymentMode, customerStep, pendingCustomerName, pendingCustomerPhone, language: rawLang } = req.body;
     const language = normalizeLanguage(rawLang);
 
     if (!transcript) {
@@ -115,14 +130,18 @@ router.post('/command', async (req: Request, res: Response) => {
       if (phoneMatch) {
         const { customer, created } = await findOrCreateCustomer(formattedName, phoneMatch[1]);
         const khata = customer?.khataBalance || 0;
-        const ttsReply = getCustomerAddedReply(language, customer.name, created, khata);
+        const hasEmail = Boolean(customer?.email);
+        const ttsReply = hasEmail
+          ? getCustomerAddedReply(language, customer.name, created, khata)
+          : getAskEmailReply(language, customer.name);
         return res.json({
           intent: 'ATTACH_CUSTOMER',
           customerName: customer?.name || formattedName,
           customerPhone: customer?.phone || phoneMatch[1],
+          customerEmail: customer?.email || null,
           previousKhata: khata,
           customerCreated: created,
-          customerStepNext: 'DONE',
+          customerStepNext: hasEmail ? 'DONE' : 'EMAIL',
           items: [],
           ttsReply,
         });
@@ -160,18 +179,80 @@ router.post('/command', async (req: Request, res: Response) => {
       const phoneToUse = phoneMatch ? phoneMatch[1] : null;
       const { customer, created } = await findOrCreateCustomer(nameToUse, phoneToUse);
       const khata = customer?.khataBalance || 0;
+      const hasEmail = Boolean(customer?.email);
 
-      const ttsReply = getCustomerAddedReply(language, customer.name, created, khata);
+      const ttsReply = hasEmail
+        ? getCustomerAddedReply(language, customer.name, created, khata)
+        : getAskEmailReply(language, customer.name);
 
       return res.json({
         intent: 'ATTACH_CUSTOMER',
         customerName: customer?.name || nameToUse,
         customerPhone: customer?.phone || phoneToUse,
+        customerEmail: customer?.email || null,
         previousKhata: khata,
         customerCreated: created,
-        customerStepNext: 'DONE',
+        customerStepNext: hasEmail ? 'DONE' : 'EMAIL',
         items: [],
         ttsReply,
+      });
+    }
+
+    if (customerStep === 'EMAIL' && !looksLikeProduceOrder) {
+      const isSkip = /\b(skip|nahi|no|chhodo|nako)\b/i.test(transcript);
+      if (isSkip) {
+        return res.json({
+          intent: 'ATTACH_CUSTOMER',
+          customerName: pendingCustomerName || null,
+          customerPhone: pendingCustomerPhone || null,
+          customerEmail: null,
+          customerStepNext: 'DONE',
+          items: [],
+          ttsReply: getCustomerAddedReply(language, pendingCustomerName || 'Buyer', false, 0),
+        });
+      }
+
+      const email = parseSpokenEmail(transcript);
+      if (!email) {
+        return res.json({
+          intent: 'ATTACH_CUSTOMER',
+          customerName: pendingCustomerName || null,
+          customerPhone: pendingCustomerPhone || null,
+          customerEmail: null,
+          customerStepNext: 'EMAIL',
+          items: [],
+          ttsReply: getInvalidEmailReply(language),
+        });
+      }
+
+      if (isMongoConnected()) {
+        if (pendingCustomerPhone) {
+          await Customer.findOneAndUpdate({ phone: pendingCustomerPhone }, { email, updatedAt: new Date() });
+        } else if (pendingCustomerName) {
+          await Customer.findOneAndUpdate({ name: new RegExp(pendingCustomerName, 'i') }, { email, updatedAt: new Date() });
+        }
+      } else {
+        const store = readStore();
+        const cust = store.customers.find(
+          (c: any) =>
+            (pendingCustomerPhone && c.phone === pendingCustomerPhone) ||
+            (pendingCustomerName && c.name.toLowerCase().includes(pendingCustomerName.toLowerCase()))
+        );
+        if (cust) {
+          cust.email = email;
+          cust.updatedAt = new Date().toISOString();
+          writeStore(store);
+        }
+      }
+
+      return res.json({
+        intent: 'ATTACH_CUSTOMER',
+        customerName: pendingCustomerName || null,
+        customerPhone: pendingCustomerPhone || null,
+        customerEmail: email,
+        customerStepNext: 'DONE',
+        items: [],
+        ttsReply: getEmailSavedReply(language, email),
       });
     }
 
