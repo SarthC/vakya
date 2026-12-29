@@ -161,38 +161,67 @@ Respond ONLY with valid JSON (no markdown, no backticks):
 
 const HINDI_NUMBERS: Record<string, number> = {
   ek: 1,
+  एक: 1,
   do: 2,
   don: 2,
+  दोन: 2,
+  दो: 2,
   teen: 3,
+  तीन: 3,
   char: 4,
   chaar: 4,
+  चार: 4,
   paanch: 5,
   panch: 5,
   paach: 5,
+  पाच: 5,
+  पांच: 5,
   chhe: 6,
   saha: 6,
+  सहा: 6,
+  छह: 6,
   saat: 7,
+  सात: 7,
   aath: 8,
+  आठ: 8,
   nau: 9,
   nav: 9,
+  नऊ: 9,
+  नौ: 9,
   das: 10,
   daha: 10,
+  दहा: 10,
+  दस: 10,
   aadha: 0.5,
   adha: 0.5,
   ardha: 0.5,
+  अर्धा: 0.5,
+  आधा: 0.5,
   dedh: 1.5,
   deed: 1.5,
+  दीड: 1.5,
+  डेढ़: 1.5,
   dhai: 2.5,
   adich: 2.5,
+  अडीच: 2.5,
+  ढाई: 2.5,
   pao: 0.25,
   paav: 0.25,
+  पाव: 0.25,
 };
 
+function normalizeDigits(text: string): string {
+  const devDigits = '०१२३४५६७८९';
+  return text.replace(/[०-९]/g, ch => String(devDigits.indexOf(ch)));
+}
+
 function parseQty(text: string): number {
-  const digitMatch = text.match(/\b(\d+(?:\.\d+)?)\b/);
+  const norm = normalizeDigits(text);
+  const digitMatch = norm.match(/(\d+(?:\.\d+)?)/);
   if (digitMatch) return parseFloat(digitMatch[1]);
+  const trimmed = norm.trim().toLowerCase();
   for (const [word, val] of Object.entries(HINDI_NUMBERS)) {
-    if (new RegExp(`\\b${word}\\b`, 'i').test(text)) return val;
+    if (trimmed === word || trimmed.includes(word)) return val;
   }
   return 1;
 }
@@ -203,7 +232,7 @@ function parseFallback(
   currentCart: any[] = [],
   language: AgentLanguage = 'hi'
 ): AgentResponse {
-  const lower = transcript.toLowerCase().trim();
+  const lower = normalizeDigits(transcript).toLowerCase().trim();
   const pick = (en: string, hi: string, mr: string) =>
     language === 'en' ? en : language === 'mr' ? mr : hi;
 
@@ -438,15 +467,15 @@ function parseFallback(
     for (const alias of allNames) {
       if (lower.includes(alias)) {
         const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const beforeMatch = lower.match(new RegExp(`([\\w.]+)\\s*(quintal|kwintal|bori|crate|kilo|kg|gram|g|litre|l|packet|pack|bag)?\\s*${escaped}`, 'i'));
+        const beforeMatch = lower.match(new RegExp(`([^\\s]+)\\s*(quintal|kwintal|bori|crate|kilo|kg|gram|gm|g|litre|l|packet|pack|bag|किलो|किग्रॅ|क्विंटल|बोरी|क्रेट|ग्राम)?\\s*${escaped}`, 'i'));
         const afterMatch = lower.match(new RegExp(`${escaped}\\s*(\\d+(?:\\.\\d+)?)`, 'i'));
         let qty = 1;
         if (beforeMatch) {
           qty = parseQty(beforeMatch[1]);
           const unitWord = (beforeMatch[2] || '').toLowerCase();
-          if (unitWord === 'quintal' || unitWord === 'kwintal') qty *= 100;
-          else if (unitWord === 'bori') qty *= 50;
-          else if (unitWord === 'crate') qty *= 20;
+          if (unitWord === 'quintal' || unitWord === 'kwintal' || unitWord === 'क्विंटल') qty *= 100;
+          else if (unitWord === 'bori' || unitWord === 'बोरी') qty *= 50;
+          else if (unitWord === 'crate' || unitWord === 'क्रेट') qty *= 20;
         } else if (afterMatch) {
           qty = parseFloat(afterMatch[1]);
         }

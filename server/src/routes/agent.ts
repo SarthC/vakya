@@ -79,8 +79,25 @@ router.post('/command', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Transcript is required' });
     }
 
+    // Get product catalog early so we don't mistake a produce order for a buyer name
+    let products: any[];
+    if (isMongoConnected()) {
+      products = await Product.find().lean();
+    } else {
+      products = readStore().products;
+    }
+
+    const lowerTranscript = transcript.toLowerCase();
+    const looksLikeProduceOrder =
+      /\b(kg|kilo|quintal|kwintal|bori|crate|gram|gm|bag|packet)\b|(किलो|क्विंटल|बोरी|क्रेट|ग्राम)/i.test(lowerTranscript) ||
+      products.some(
+        (p: any) =>
+          lowerTranscript.includes(String(p.name || '').toLowerCase()) ||
+          (Array.isArray(p.aliases) && p.aliases.some((a: string) => lowerTranscript.includes(a.toLowerCase())))
+      );
+
     // Handle 2-step customer onboarding: Step 1 (Name) -> Step 2 (Phone)
-    if (customerStep === 'NAME') {
+    if (customerStep === 'NAME' && !looksLikeProduceOrder) {
       const digitsOnly = transcript.replace(/[\s-]/g, '');
       const phoneMatch = digitsOnly.match(/(\d{10})/);
       const cleanedName = transcript
@@ -156,14 +173,6 @@ router.post('/command', async (req: Request, res: Response) => {
         items: [],
         ttsReply,
       });
-    }
-
-    // Get product catalog
-    let products: any[];
-    if (isMongoConnected()) {
-      products = await Product.find().lean();
-    } else {
-      products = readStore().products;
     }
 
     // Process through Gemma agent

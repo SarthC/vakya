@@ -6,7 +6,7 @@ const SEED_PRODUCTS = [
   {
     sku: 'ONION-GRADE-A',
     name: 'Nashik Red Onion (Grade A)',
-    aliases: ['pyaaz', 'kanda', 'onion', 'red onion', 'nashik onion', 'कांदा', 'प्याज', 'नाशिक कांदा'],
+    aliases: ['pyaaz', 'pyaz', 'piyaz', 'kanda', 'kande', 'onion', 'red onion', 'nashik onion', 'कांदा', 'कांदे', 'प्याज', 'नाशिक कांदा'],
     category: 'Vegetables',
     unit: 'kg',
     price: 24,
@@ -14,14 +14,14 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 100,
   },
   {
-    sku: 'WHEAT-LOKWAN',
-    name: 'Lokwan Wheat (Grade A)',
-    aliases: ['gehu', 'wheat', 'lokwan', 'lokwan wheat', 'गहू', 'गेहूं', 'लोकवन गहू'],
-    category: 'Grains',
+    sku: 'POTATO-AGRA',
+    name: 'Agra Potato (Grade A)',
+    aliases: ['aloo', 'alu', 'batata', 'batate', 'potato', 'आलू', 'बटाटा', 'बटाटे'],
+    category: 'Vegetables',
     unit: 'kg',
-    price: 32,
-    stockQty: 800,
-    lowStockThreshold: 150,
+    price: 22,
+    stockQty: 600,
+    lowStockThreshold: 120,
   },
   {
     sku: 'TOMATO-HYBRID',
@@ -32,6 +32,116 @@ const SEED_PRODUCTS = [
     price: 18,
     stockQty: 40,
     lowStockThreshold: 100,
+  },
+  {
+    sku: 'GARLIC-OOTY',
+    name: 'Ooty Garlic (Grade A)',
+    aliases: ['lahsun', 'lasun', 'garlic', 'लसूण', 'लहसुन'],
+    category: 'Vegetables',
+    unit: 'kg',
+    price: 140,
+    stockQty: 180,
+    lowStockThreshold: 40,
+  },
+  {
+    sku: 'CHILLI-GUNTUR',
+    name: 'Guntur Red Chilli',
+    aliases: ['mirchi', 'mirch', 'lal mirchi', 'chilli', 'red chilli', 'मिरची', 'मिर्च', 'लाल मिरची'],
+    category: 'Spices',
+    unit: 'kg',
+    price: 190,
+    stockQty: 150,
+    lowStockThreshold: 30,
+  },
+  {
+    sku: 'TURMERIC-SALEM',
+    name: 'Sangli Salem Turmeric',
+    aliases: ['haldi', 'halad', 'turmeric', 'हळद', 'हल्दी'],
+    category: 'Spices',
+    unit: 'kg',
+    price: 145,
+    stockQty: 220,
+    lowStockThreshold: 50,
+  },
+  {
+    sku: 'WHEAT-LOKWAN',
+    name: 'Lokwan Wheat (Grade A)',
+    aliases: ['gehu', 'gehun', 'gahu', 'wheat', 'lokwan', 'lokwan wheat', 'गहू', 'गेहूं', 'लोकवन गहू'],
+    category: 'Grains',
+    unit: 'kg',
+    price: 32,
+    stockQty: 800,
+    lowStockThreshold: 150,
+  },
+  {
+    sku: 'RICE-BASMATI',
+    name: 'Indrayani / Basmati Rice',
+    aliases: ['chawal', 'tandul', 'rice', 'basmati', 'indrayani', 'तांदूळ', 'चावल', 'बासमती'],
+    category: 'Grains',
+    unit: 'kg',
+    price: 68,
+    stockQty: 500,
+    lowStockThreshold: 100,
+  },
+  {
+    sku: 'JOWAR-MALDANDI',
+    name: 'Maldandi Jowar (Sorghum)',
+    aliases: ['jowar', 'jwari', 'jawar', 'sorghum', 'ज्वारी', 'ज्वार'],
+    category: 'Grains',
+    unit: 'kg',
+    price: 42,
+    stockQty: 400,
+    lowStockThreshold: 80,
+  },
+  {
+    sku: 'BAJRA-HYBRID',
+    name: 'Hybrid Bajra (Pearl Millet)',
+    aliases: ['bajra', 'bajri', 'millet', 'बाजरी', 'बाजरा'],
+    category: 'Grains',
+    unit: 'kg',
+    price: 34,
+    stockQty: 350,
+    lowStockThreshold: 70,
+  },
+  {
+    sku: 'TUR-DAL',
+    name: 'Latur Tur Dal (Unpolished)',
+    aliases: ['tur', 'toor', 'arhar', 'tur dal', 'toor dal', 'तूर', 'तूर डाळ', 'अरहर'],
+    category: 'Pulses',
+    unit: 'kg',
+    price: 118,
+    stockQty: 320,
+    lowStockThreshold: 60,
+  },
+  {
+    sku: 'CHANA-KABULI',
+    name: 'Desi Chana / Harbhara',
+    aliases: ['chana', 'harbhara', 'gram', 'chickpea', 'चना', 'हरभरा'],
+    category: 'Pulses',
+    unit: 'kg',
+    price: 72,
+    stockQty: 420,
+    lowStockThreshold: 80,
+  },
+  {
+    sku: 'SOYBEAN-FAQ',
+    name: 'Soybean (FAQ Grade)',
+    aliases: ['soya', 'soybean', 'soyabean', 'सोयाबीन', 'सोया'],
+    category: 'Oilseeds',
+    unit: 'kg',
+    price: 46,
+    stockQty: 350,
+    lowStockThreshold: 80,
+  },
+  {
+    sku: 'GROUNDNUT-BOLD',
+    name: 'Groundnut Pods (Bold)',
+    aliases: ['shengdana', 'moongfali', 'mungfali', 'groundnut', 'peanut', 'शेंगदाणे', 'भुईमूग', 'मूंगफली'],
+    category: 'Oilseeds',
+    unit: 'kg',
+    price: 88,
+    stockQty: 260,
+    lowStockThreshold: 50,
   },
   {
     sku: 'ALPHONSO-A',
@@ -55,14 +165,44 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 40,
   },
   {
-    sku: 'SOYBEAN-FAQ',
-    name: 'Soybean (FAQ Grade)',
-    aliases: ['soya', 'soybean', 'soyabean', 'सोयाबीन', 'सोया'],
-    category: 'Oilseeds',
+    sku: 'BANANA-G9',
+    name: 'Jalgaon G9 Banana',
+    aliases: ['kela', 'keli', 'kele', 'banana', 'केळी', 'केला'],
+    category: 'Fruits',
     unit: 'kg',
-    price: 46,
-    stockQty: 350,
-    lowStockThreshold: 80,
+    price: 26,
+    stockQty: 450,
+    lowStockThreshold: 90,
+  },
+  {
+    sku: 'POMEGRANATE-BHAGWA',
+    name: 'Solapur Bhagwa Pomegranate',
+    aliases: ['anar', 'anaar', 'dalimb', 'pomegranate', 'डाळिंब', 'अनार'],
+    category: 'Fruits',
+    unit: 'kg',
+    price: 110,
+    stockQty: 240,
+    lowStockThreshold: 50,
+  },
+  {
+    sku: 'GRAPES-NASHIK',
+    name: 'Nashik Thompson Grapes',
+    aliases: ['angoor', 'angur', 'draksha', 'grapes', 'द्राक्षे', 'अंगूर'],
+    category: 'Fruits',
+    unit: 'kg',
+    price: 75,
+    stockQty: 190,
+    lowStockThreshold: 40,
+  },
+  {
+    sku: 'COTTON-BT',
+    name: 'Long Staple Cotton (Kapas)',
+    aliases: ['kapas', 'kapus', 'cotton', 'कापूस', 'कपास'],
+    category: 'Cash Crops',
+    unit: 'kg',
+    price: 74,
+    stockQty: 500,
+    lowStockThreshold: 100,
   },
 ];
 
@@ -90,6 +230,11 @@ export async function seedDatabase(): Promise<void> {
       if (!exists) {
         await new Product(prod).save();
         addedProducts++;
+      } else {
+        await Product.updateOne(
+          { sku: prod.sku },
+          { $addToSet: { aliases: { $each: prod.aliases } } }
+        );
       }
     }
     if (addedProducts > 0) {
@@ -109,9 +254,13 @@ export async function seedDatabase(): Promise<void> {
 
     let addedProducts = 0;
     for (const prod of SEED_PRODUCTS) {
-      if (!store.products.some((p: any) => p.sku === prod.sku)) {
+      const existing = store.products.find((p: any) => p.sku === prod.sku);
+      if (!existing) {
         store.products.push(prod);
         addedProducts++;
+      } else {
+        const merged = new Set<string>([...(existing.aliases || []), ...prod.aliases]);
+        existing.aliases = Array.from(merged);
       }
     }
     if (addedProducts > 0) {
