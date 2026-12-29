@@ -189,12 +189,12 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
           setShowPaymentModal(true);
           setBillStage('IDLE');
           const lang = languageRef.current;
-          const upiMsg =
-            lang === 'en'
-              ? `Slice UPI QR is ready. Total ${grandTotal} rupees.`
-              : lang === 'mr'
-                ? `Slice UPI QR तयार आहे. एकूण ${grandTotal} रुपये.`
-                : `Slice UPI QR ready hai. Total ${grandTotal} rupaye.`;
+            const upiMsg =
+              lang === 'en'
+                ? `UPI QR generated. Total ${grandTotal} rupees.`
+                : lang === 'mr'
+                  ? `UPI QR तयार आहे. एकूण ${grandTotal} रुपये.`
+                  : `UPI QR generate ho gaya hai. Total ${grandTotal} rupaye.`;
           speak(upiMsg);
         } else {
           const lang = languageRef.current;
@@ -539,7 +539,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
       <PageHeader
         eyebrow="VOICE-FIRST COLLECTIVE SELLING ENGINE"
         title="FPO Order & Market Desk"
-        subtitle="Speak Hinglish or Marathi produce orders hands-free, compare mandi rates, validate FPO lots, and verify Slice UPI payments."
+        subtitle="Speak Hinglish or Marathi produce orders hands-free, compare mandi rates, validate FPO lots, and verify UPI payments."
       />
 
       {dashboard && (
@@ -1127,7 +1127,7 @@ export default function WorkbenchView({ dashboard, onRefresh, onOpenMandi }: Wor
                 onClick={() => handleCheckout('UPI')}
                 className="bg-[#853953] hover:bg-[#612D53] text-white font-semibold text-[12px] sm:text-[13px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-[3px] transition-colors"
               >
-                Generate Slice UPI QR
+                Generate UPI QR
               </button>
               <button
                 onClick={() => handleCheckout('CASH')}

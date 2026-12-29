@@ -299,9 +299,9 @@ function parseFallback(
       customerName: null, customerPhone: null, paymentMode: 'UPI',
       items: [], expense: null, khataPayment: null, restock: null,
       ttsReply: pick(
-        'Showing Slice UPI QR code. Please scan to pay.',
-        'Slice UPI QR code dikha raha hoon. Payment scan karein.',
-        'Slice UPI QR कोड दाखवत आहे. कृपया पेमेंट स्कॅन करा.'
+        'UPI QR generated. Please scan to pay.',
+        'UPI QR generate ho gaya hai. Payment scan karein.',
+        'UPI QR तयार आहे. कृपया पेमेंट स्कॅन करा.'
       ),
     };
   }

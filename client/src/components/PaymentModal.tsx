@@ -124,7 +124,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-[#612D53]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#853953]">SLICE UPI PAYMENT</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#853953]">UPI PAYMENT</p>
             <h2 className="text-[20px] font-bold text-[#2C2C2C] mt-0.5">{bill.billNumber}</h2>
           </div>
           <button
@@ -146,7 +146,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
                 <div className="text-center">
                   <p className="text-[32px] font-bold text-[#2C2C2C]">₹{bill.grandTotal}</p>
                   <p className="text-[13px] text-[#6B7280] mt-1">
-                    Pay to: {bill.upiUri?.match(/pa=([^&]*)/)?.[1]?.replace(/%40/g, '@') || 'merchant@slice'}
+                    Pay to: {bill.upiUri?.match(/pa=([^&]*)/)?.[1]?.replace(/%40/g, '@') || 'merchant@upi'}
                   </p>
                 </div>
               </div>
@@ -157,7 +157,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
                   <div className="w-8 h-8 rounded-full border-2 border-[#612D53] border-t-[#853953] animate-spin" />
                   <div>
                     <p className="text-[13px] font-semibold text-[#2C2C2C]">Scanning Gmail for payment...</p>
-                    <p className="text-[12px] text-[#6B7280]">Auto-polling every 3 seconds for Slice credit email</p>
+                    <p className="text-[12px] text-[#6B7280]">Auto-polling every 3 seconds for UPI credit email</p>
                   </div>
                 </div>
 
@@ -187,7 +187,7 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
                   <Check size={20} className="text-white" />
                 </div>
                 <div>
-                  <p className="text-[15px] font-semibold text-[#166534]">Payment Verified ✓</p>
+                  <p className="text-[15px] font-semibold text-[#166534]">UPI Payment Verified ✓</p>
                   <p className="text-[13px] text-[#166534]">UTR: {utr}</p>
                 </div>
               </div>
