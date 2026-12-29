@@ -37,12 +37,26 @@ export default function PaymentModal({ bill, isOpen, onClose, onPaymentVerified,
       setVerified(true);
       setUtr(utrNumber);
       onStatusUpdated?.();
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance('Payment verify ho gaya hai. Dhanyavaad.');
-        u.lang = 'hi-IN';
-        window.speechSynthesis.speak(u);
-      }
+      const paidMsg = 'Payment verify ho gaya hai. Dhanyavaad.';
+      fetch('/api/voice/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: paidMsg, language: 'hi' }),
+      })
+        .then(r => (r.ok ? r.json() : Promise.reject()))
+        .then(data => {
+          if (!data?.audioBase64) throw new Error('No audio');
+          const audio = new Audio(`data:audio/wav;base64,${data.audioBase64}`);
+          return audio.play();
+        })
+        .catch(() => {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(paidMsg);
+            u.lang = 'en-IN';
+            window.speechSynthesis.speak(u);
+          }
+        });
     }
   }, [status, utrNumber, onStatusUpdated]);
 

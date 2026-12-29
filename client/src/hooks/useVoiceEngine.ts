@@ -54,7 +54,8 @@ export function useVoiceEngine(options: UseVoiceEngineOptions = {}): UseVoiceEng
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
 
-  const sarvamEnabledRef = useRef(false);
+  const sarvamEnabledRef = useRef<boolean | null>(null);
+  const sarvamCheckPromiseRef = useRef<Promise<boolean> | null>(null);
   const recognitionRef = useRef<any>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -83,16 +84,29 @@ export function useVoiceEngine(options: UseVoiceEngineOptions = {}): UseVoiceEng
   }, [onFinalTranscript]);
 
   // Check if Sarvam AI is configured on the backend
-  useEffect(() => {
-    fetch('/api/voice/status')
-      .then(r => r.json())
-      .then(data => {
-        sarvamEnabledRef.current = Boolean(data?.sarvamEnabled);
-      })
-      .catch(() => {
-        sarvamEnabledRef.current = false;
-      });
+  const ensureSarvamStatus = useCallback((): Promise<boolean> => {
+    if (sarvamEnabledRef.current !== null) {
+      return Promise.resolve(sarvamEnabledRef.current);
+    }
+    if (!sarvamCheckPromiseRef.current) {
+      sarvamCheckPromiseRef.current = fetch('/api/voice/status')
+        .then(r => r.json())
+        .then(data => {
+          const enabled = Boolean(data?.sarvamEnabled);
+          sarvamEnabledRef.current = enabled;
+          return enabled;
+        })
+        .catch(() => {
+          sarvamEnabledRef.current = false;
+          return false;
+        });
+    }
+    return sarvamCheckPromiseRef.current;
   }, []);
+
+  useEffect(() => {
+    ensureSarvamStatus();
+  }, [ensureSarvamStatus]);
 
   const cleanupMedia = useCallback(() => {
     if (silenceTimerRef.current !== null) {
@@ -307,12 +321,15 @@ export function useVoiceEngine(options: UseVoiceEngineOptions = {}): UseVoiceEng
   const startListening = useCallback(() => {
     wantListeningRef.current = true;
     setTranscript('');
-    if (sarvamEnabledRef.current) {
-      startSarvamRecording();
-    } else {
-      safeStartBrowserRecognition();
-    }
-  }, [startSarvamRecording, safeStartBrowserRecognition]);
+    ensureSarvamStatus().then(enabled => {
+      if (!wantListeningRef.current || isSpeakingRef.current) return;
+      if (enabled) {
+        startSarvamRecording();
+      } else {
+        safeStartBrowserRecognition();
+      }
+    });
+  }, [ensureSarvamStatus, startSarvamRecording, safeStartBrowserRecognition]);
 
   const stopListening = useCallback(() => {
     wantListeningRef.current = false;
@@ -332,18 +349,19 @@ export function useVoiceEngine(options: UseVoiceEngineOptions = {}): UseVoiceEng
         return;
       }
       window.speechSynthesis.cancel();
+      const hasDevanagari = /[\u0900-\u097F]/.test(spokenText);
       const utterance = new SpeechSynthesisUtterance(spokenText);
-      utterance.lang = LOCALE_MAP[activeLang].tts;
+      // Browser hi-IN voices spell out Romanized Hinglish letter-by-letter; use en-IN for ASCII text
+      utterance.lang = hasDevanagari ? LOCALE_MAP[activeLang].tts : 'en-IN';
       utterance.rate = 1.02;
       utterance.pitch = 1;
 
       const voices = window.speechSynthesis.getVoices();
-      const matchedVoice =
-        activeLang === 'en'
-          ? voices.find(v => v.lang === 'en-IN') || voices.find(v => v.lang.startsWith('en'))
-          : activeLang === 'mr'
-            ? voices.find(v => v.lang.startsWith('mr')) || voices.find(v => v.lang.startsWith('hi'))
-            : voices.find(v => v.lang.startsWith('hi'));
+      const matchedVoice = !hasDevanagari
+        ? voices.find(v => v.lang === 'en-IN') || voices.find(v => v.lang.startsWith('en'))
+        : activeLang === 'mr'
+          ? voices.find(v => v.lang.startsWith('mr')) || voices.find(v => v.lang.startsWith('hi'))
+          : voices.find(v => v.lang.startsWith('hi'));
       if (matchedVoice) utterance.voice = matchedVoice;
 
       utterance.onend = resumeMic;
@@ -388,7 +406,11 @@ export function useVoiceEngine(options: UseVoiceEngineOptions = {}): UseVoiceEng
         }
       };
 
-      if (sarvamEnabledRef.current) {
+      ensureSarvamStatus().then(enabled => {
+        if (!enabled) {
+          speakWithBrowser(spokenText, activeLang, resumeMic);
+          return;
+        }
         fetch('/api/voice/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -406,11 +428,9 @@ export function useVoiceEngine(options: UseVoiceEngineOptions = {}): UseVoiceEng
           .catch(() => {
             speakWithBrowser(spokenText, activeLang, resumeMic);
           });
-      } else {
-        speakWithBrowser(spokenText, activeLang, resumeMic);
-      }
+      });
     },
-    [cleanupMedia, safeStartBrowserRecognition, speakWithBrowser, startSarvamRecording]
+    [cleanupMedia, ensureSarvamStatus, safeStartBrowserRecognition, speakWithBrowser, startSarvamRecording]
   );
 
   return { isListening, isSpeaking, transcript, startListening, stopListening, speak };
