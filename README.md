@@ -14,6 +14,19 @@ Vakya is a full-stack digital market-intelligence and collective-selling platfor
 
 ---
 
+## UI Screenshots
+
+The current interface reference screenshots are stored in [`client/public/screenshots/`](./client/public/screenshots/):
+
+- `01-fpo-market-desk.png`
+- `02-fpo-market-desk-bordered.png`
+- `03-mandi-prices.png`
+- `04-produce-lots.png`
+- `05-buyer-orders.png`
+- `06-buyer-dues.png`
+
+---
+
 ## Key Features
 
 ### 1. Multilingual Voice & Text Order Desk (`en-IN`, `hi-IN`, `mr-IN`)
