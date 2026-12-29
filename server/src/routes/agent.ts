@@ -234,7 +234,7 @@ router.post('/command', async (req: Request, res: Response) => {
       }
     }
 
-    if (agentResponse.intent === 'STORE_QUERY' && transcript.toLowerCase().match(/profit|realization|bikri|sales|kitna|utpanna|nafa|कमाई|विक्री|किती/)) {
+    if (agentResponse.intent === 'STORE_QUERY' && transcript.toLowerCase().match(/profit|realization|bikri|sales|utpanna|nafa|कमाई|विक्री|aaj ka|today's|net/)) {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
       let todaySales = 0;

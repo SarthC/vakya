@@ -100,10 +100,10 @@ Intent Rules:
 8. "LOG_EXPENSE": Operator logs transport, hamali, mandi fee, or commission costs.
 9. "KHATA_PAYMENT": Buyer pays back pending dues / credit.
 10. "RESTOCK_ITEM": FPO adds incoming farm produce stock.
-11. "STORE_QUERY": Asking about net farmer realization, gross sales, transport costs, or general question.
+11. "STORE_QUERY": EVERYTHING ELSE — act like Google Assistant for farmers & FPOs! Handle greetings ("hi", "hello", "namaste"), help/capability questions ("what can you do?"), thanks, math/unit calculations, farming/crop/storage/grading advice, weather/market tips, or ANY general/conversational question with a warm, helpful, accurate answer in "ttsReply". NEVER reject a non-order question!
 
 CRITICAL TTS RULE:
-In "ttsReply" (<= 25 words), NEVER write compact abbreviations like "100g", "5kg", "1L", or "₹240". ALWAYS write full spoken words with spaces like "100 gram", "50 kilo", "1 quintal", "240 rupees" (or "rupaye" / "रुपये") so the speech engine pronounces them naturally.
+In "ttsReply" (<= 35 words), NEVER write compact abbreviations like "100g", "5kg", "1L", or "₹240". ALWAYS write full spoken words with spaces like "100 gram", "50 kilo", "1 quintal", "240 rupees" (or "rupaye" / "रुपये") so the speech engine pronounces them naturally.
 
 Respond ONLY with valid JSON (no markdown, no backticks):
 {
@@ -527,6 +527,82 @@ function parseFallback(
     };
   }
 
+  // 10. Conversational / Google-Assistant-style fallback responses
+  if (/^(hi+|hello+|hey+|namaste|namaskar|good morning|good afternoon|good evening|नमस्ते|नमस्कार|हॅलो|हेलो)\b/i.test(lower) || /(kaise ho|kasa ahes|कसे आहात|कसा आहेस)/i.test(lower)) {
+    return {
+      intent: 'STORE_QUERY',
+      customerName: null,
+      customerPhone: null,
+      paymentMode: null,
+      items: [],
+      expense: null, khataPayment: null, restock: null,
+      ttsReply: pick(
+        'Hello! I am Vakya, your farming and market assistant. Ask me to add orders, check mandi rates, log expenses, or ask any question.',
+        'Namaste! Main Vakya hoon, aapka market aur kheti assistant. Aap order add kar sakte hain, mandi bhav pooch sakte hain, ya koi bhi sawaal pooch sakte hain.',
+        'नमस्कार! मी वाक्य आहे, तुमचा बाजार आणि शेती सहाय्यक. तुम्ही ऑर्डर देऊ शकता, बाजारभाव विचारू शकता किंवा कोणताही प्रश्न विचारू शकता.'
+      ),
+    };
+  }
+
+  if (/(what can you do|help|madad|kya kar sakte|काय करू शकतो|features)/i.test(lower)) {
+    return {
+      intent: 'STORE_QUERY',
+      customerName: null,
+      customerPhone: null,
+      paymentMode: null,
+      items: [],
+      expense: null, khataPayment: null, restock: null,
+      ttsReply: pick(
+        'I can create produce orders, check live APMC mandi prices, generate UPI QR codes, log transport costs, track buyer dues, and answer farming questions.',
+        'Main produce orders bana sakta hoon, live mandi bhav bata sakta hoon, UPI QR aur PDF bill bhej sakta hoon, aur kheti ke sawaal solve kar sakta hoon.',
+        'मी ऑर्डर तयार करू शकतो, लाईव्ह बाजारभाव सांगू शकतो, UPI QR आणि PDF बिल पाठवू शकतो, तसेच शेतीचे प्रश्न सोडवू शकतो.'
+      ),
+    };
+  }
+
+  if (/(thank|thanks|dhanyavaad|shukriya|धन्यवाद|आभारी|bye|goodbye)/i.test(lower)) {
+    return {
+      intent: 'STORE_QUERY',
+      customerName: null,
+      customerPhone: null,
+      paymentMode: null,
+      items: [],
+      expense: null, khataPayment: null, restock: null,
+      ttsReply: pick(
+        'You are welcome! Let me know anytime you need help.',
+        'Aapka swagat hai! Jab bhi madad chahiye ho, bas bol dijiye.',
+        'तुमचे स्वागत आहे! कधीही मदत लागल्यास फक्त बोला.'
+      ),
+    };
+  }
+
+  const mathMatch = lower.match(/(\d+(?:\.\d+)?)\s*(\+|plus|\-|minus|\*|x|into|times|\/|divided by)\s*(\d+(?:\.\d+)?)/i);
+  if (mathMatch) {
+    const a = parseFloat(mathMatch[1]);
+    const op = mathMatch[2].toLowerCase();
+    const b = parseFloat(mathMatch[3]);
+    let ans = 0;
+    if (op === '+' || op === 'plus') ans = a + b;
+    else if (op === '-' || op === 'minus') ans = a - b;
+    else if (op === '*' || op === 'x' || op === 'into' || op === 'times') ans = a * b;
+    else if (b !== 0) ans = Number((a / b).toFixed(2));
+    return {
+      intent: 'STORE_QUERY',
+      customerName: null,
+      customerPhone: null,
+      paymentMode: null,
+      items: [],
+      expense: null, khataPayment: null, restock: null,
+      ttsReply: pick(
+        `The answer is ${ans}.`,
+        `Jawab hai ${ans}.`,
+        `उत्तर ${ans} आहे.`
+      ),
+    };
+  }
+
+  const looksLikeOrderAttempt = /\b(add|order|kg|kilo|quintal|bori|crate|chahiye|dya|pahije)\b|(किलो|क्विंटल|बोरी|क्रेट|द्या|पाहिजे)/i.test(lower);
+
   return {
     intent: 'STORE_QUERY',
     customerName: null,
@@ -534,10 +610,16 @@ function parseFallback(
     paymentMode: null,
     items: [],
     expense: null, khataPayment: null, restock: null,
-    ttsReply: pick(
-      'This produce item was not found in the catalog. Please speak again or add manually.',
-      'Yeh produce catalog mein nahi mila. Kripya dobara bolein ya manually add karein.',
-      'हा माल कॅटलॉगमध्ये सापडला नाही. कृपया पुन्हा बोला किंवा स्वतः जोडा.'
-    ),
+    ttsReply: looksLikeOrderAttempt
+      ? pick(
+          'That produce item was not found in the catalog. Available items include Onion, Potato, Tomato, Wheat, Rice, Mango, and Soybean.',
+          'Yeh produce catalog mein nahi mila. Hamare paas Kanda, Batata, Tamatar, Gehu, Chawal, Aam, aur Soybean available hain.',
+          'हा माल कॅटलॉगमध्ये सापडला नाही. आमच्याकडे कांदा, बटाटा, टोमॅटो, गहू, तांदूळ, आंबा आणि सोयाबीन उपलब्ध आहेत.'
+        )
+      : pick(
+          'I heard you! You can ask me to add produce orders, check live mandi rates, calculate totals, or ask any farming question.',
+          'Maine aapki baat suni! Aap order add karne, mandi bhav dekhne, ya kheti aur market se juda koi bhi sawaal pooch sakte hain.',
+          'मी ऐकले! तुम्ही ऑर्डर जोडायला, बाजारभाव तपासायला किंवा शेती आणि बाजाराशी संबंधित कोणताही प्रश्न विचारू शकता.'
+        ),
   };
 }
